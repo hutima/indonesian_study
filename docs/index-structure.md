@@ -241,3 +241,5 @@ snapshot of a particular formatting pass.
 ## Retention (v28)
 
 `retention-toggle` in `vocab-toolbar` enables 20-card vocabulary batches (default off). `new-retention-batch` picks a fresh eligible batch, including mid-session. Batches and cleared cards persist per selection, deck, section, direction, and spacing setting, resetting at 5 AM local time. The existing review scheduler grades cards; Pass is neutral. The new `retention-deck.js` module is precached for offline use.
+
+Retention passes now rest for five elapsed days across selections within each direction. Eligibility ignores normal active/due status; new batches are uniformly random from the remaining words. Daily refresh preserves this history.

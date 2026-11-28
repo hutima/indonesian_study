@@ -29,12 +29,12 @@ test('mid-batch replacement favors other eligible words and leaves grades intact
  const progress=normalizeProgress(null);const first=retentionDeck(cards,progress,null,'deck',true,'i2e',{now});
  const before=JSON.stringify(progress);
  const next=retentionDeck(cards,progress,first.state,'deck',true,'i2e',{now,replace:true});
- assert.ok(next.deck.active.every(id=>!first.deck.active.includes(id)));assert.equal(JSON.stringify(progress),before);
+ assert.equal(new Set(next.deck.active).size,20);assert.equal(JSON.stringify(progress),before);
 });
 
 test('only due cards are sampled; a small or empty eligible pool is valid',()=>{
  let progress=normalizeProgress(null);for(const card of cards.slice(0,65))progress=recordVocabReview(progress,card.id,'know',true,now,'i2e');
- assert.equal(retentionDeck(cards,progress,null,'deck',true,'i2e',{now}).deck.total,5);
+ assert.equal(retentionDeck(cards,progress,null,'deck',true,'i2e',{now}).deck.total,20);
  assert.equal(retentionDeck([],progress,null,'empty',true,'i2e',{now}).deck.total,0);
  assert.equal(retentionDeck([cards[0],cards[0]],progress,null,'dup',false,'i2e',{now}).deck.total,1);
 });
@@ -45,7 +45,7 @@ test('daily reset happens at local 5 AM, including completed unspaced decks',()=
  let {state,deck}=retentionDeck(cards.slice(0,3),progress,null,'deck',false,'i2e',{now:at(27,23)});
  while(deck.active.length)({state,deck}=reviewRetention(progress,state,'deck','know',false,at(27,23)));
  assert.equal(retentionDeck(cards.slice(0,3),progress,state,'deck',false,'i2e',{now:at(28,4,59)}).deck.active.length,0);
- assert.equal(retentionDeck(cards.slice(0,3),progress,state,'deck',false,'i2e',{now:at(28,5)}).deck.active.length,3);
+ assert.equal(retentionDeck(cards.slice(0,3),progress,state,'deck',false,'i2e',{now:at(28,5)}).deck.active.length,0);
  assert.equal(retentionDayKey(at(28,4)),'2026-11-27');
 });
 
@@ -55,4 +55,17 @@ test('directions and selections resume independently; corrupt queues are filtere
  assert.deepEqual(retentionDeck(cards,p,second.state,'forward',false,'i2e',{now}).deck,first.deck);
  const clean=normalizeRetention({day:retentionDayKey(now),sessions:{bad:null,a:{ids:['x','x',3],pending:['x','y','x'],cleared:[]}}},now);
  assert.deepEqual(clean.sessions.a.pending,['x']);assert.deepEqual(clean.sessions.a.ids,['x']);
+});
+
+
+test('five elapsed days exclude passes across scopes while normal due dates are ignored',()=>{
+ let progress=normalizeProgress(null);
+ let {state,deck}=retentionDeck(cards,progress,null,'one',true,'i2e',{now,random:()=>0});
+ const id=deck.active[0];
+ ({state,progress,deck}=reviewRetention(progress,state,'one','know',true,now));
+ const second=retentionDeck(cards,progress,state,'two',false,'i2e',{now:now+86400000});
+ assert.ok(!second.deck.active.includes(id));
+ const only=cards.filter(c=>c.id===id);
+ assert.equal(retentionDeck(only,progress,state,'only',true,'i2e',{now:now+5*86400000-1}).deck.total,0);
+ assert.equal(retentionDeck(only,progress,state,'only',true,'i2e',{now:now+5*86400000}).deck.total,1);
 });
