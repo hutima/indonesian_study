@@ -1,4 +1,4 @@
-import { dueVocab, recordVocabReview } from './progress.js';
+import { recordVocabReview } from './progress.js';
 
 export function retentionDayKey(now = Date.now()) {
   const date = new Date(now);
@@ -8,14 +8,24 @@ export function retentionDayKey(now = Date.now()) {
 
 export function normalizeRetention(value, now = Date.now()) {
   const day = retentionDayKey(now);
-  if (!value || value.day !== day || !value.sessions || typeof value.sessions !== 'object') return { day, sessions: {} };
+  const windowMs = 5 * 86400000;
+  const passedAt = Object.fromEntries(Object.entries(value?.passedAt || {}).filter(([, ts]) => Number.isFinite(ts) && ts > now - windowMs && ts <= now));
+  if (value && !value.passedAt) {
+    const stamp = new Date(`${value.day}T05:00:00`).getTime();
+    if (stamp > now - windowMs && stamp <= now) for (const [scope, session] of Object.entries(value.sessions || {})) {
+      let direction = 'i2e';
+      try { direction = JSON.parse(scope)[3] || 'i2e'; } catch (_) {}
+      for (const id of session?.cleared || []) passedAt[JSON.stringify([direction, id])] = stamp;
+    }
+  }
+  if (!value || value.day !== day || !value.sessions || typeof value.sessions !== 'object') return { day, sessions: {}, passedAt };
   const sessions = Object.fromEntries(Object.entries(value.sessions).slice(-16).filter(([, session]) => session && typeof session === 'object').map(([key, session]) => {
     const ids = [...new Set((Array.isArray(session.ids) ? session.ids : []).filter(id => typeof id === 'string'))].slice(0, 20);
     const pending = [...new Set((Array.isArray(session.pending) ? session.pending : []).filter(id => ids.includes(id)))];
     const cleared = [...new Set((Array.isArray(session.cleared) ? session.cleared : []).filter(id => typeof id === 'string'))].slice(0, 10000);
     return [key, { ids, pending, cleared }];
   }));
-  return { day, sessions };
+  return { day, sessions, passedAt };
 }
 
 function asDeck(session) {
@@ -34,18 +44,14 @@ export function retentionDeck(cards, progress, saved, key, spaced, direction = '
     const previous = new Set(session?.ids || []);
     const cleared = session?.cleared || [];
     const done = new Set(cleared);
-    const eligible = (spaced ? dueVocab(cards, progress, now, direction) : cards).filter(card => !done.has(card.id));
+    const eligible = cards.filter(card => !state.passedAt[JSON.stringify([direction, card.id])]);
     const pool = [...new Set(eligible.map(card => card.id))];
-    const fresh = pool.filter(id => !previous.has(id));
-    const old = pool.filter(id => previous.has(id));
     const ids = [];
-    for (const group of [fresh, old]) {
-      const size = Math.min(20 - ids.length, group.length);
-      for (let i = 0; i < size; i++) {
-        const j = i + Math.floor(random() * (group.length - i));
-        [group[i], group[j]] = [group[j], group[i]];
-      }
-      ids.push(...group.slice(0, size));
+    const size = Math.min(20, pool.length);
+    for (let i = 0; i < size; i++) {
+      const j = i + Math.floor(random() * (pool.length - i));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+      ids.push(pool[i]);
     }
     session = state.sessions[key] = { ids, pending: [...ids], cleared };
   }
@@ -61,7 +67,7 @@ export function reviewRetention(progress, saved, key, action, spaced, now = Date
   if (!session?.pending.length) return { state, progress, deck: session ? asDeck(session) : null };
   const id = session.pending.shift();
   const nextProgress = action === 'next' ? progress : recordVocabReview(progress, id, action, spaced, now, direction);
-  if (action === 'know') session.cleared = [...new Set([...session.cleared, id])];
+  if (action === 'know') { session.cleared = [...new Set([...session.cleared, id])]; state.passedAt[JSON.stringify([direction, id])] = now; }
   else session.pending.push(id);
   return { state, progress: nextProgress, deck: asDeck(session) };
 }

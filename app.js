@@ -615,7 +615,7 @@ function renderVocab() {
   const headLabel = vocabDeckMode === 'active' ? 'VOCABULARY · STRUGGLING WORDS' : vocabDeckMode === 'completed' ? 'VOCABULARY · COMPLETED FOCUS' : 'VOCABULARY · FLIP CARDS';
   head(retention ? 'VOCABULARY · RETENTION · 20 CARDS' : headLabel, `${deck.completed} of ${deck.total} completed`);
   if (retention && !deck.active.length) {
-    add(panel, node('h2', '', deck.total ? 'Retention batch complete' : 'No eligible cards right now'), node('p', 'subtitle', 'Progress is saved. Batches reset at 5 AM local time.'));
+    add(panel, node('h2', '', deck.total ? 'Retention batch complete' : 'No eligible cards right now'), node('p', 'subtitle', 'Progress is saved. Easy-cleared words stay out for five days, independently of spaced-review dates.'));
     panel.append(reviewNavigation(), button(deck.total ? 'Pick 20 more →' : 'Check eligible cards', 'primary', pickRetentionBatch));
     return;
   }
