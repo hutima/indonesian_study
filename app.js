@@ -2,15 +2,15 @@ import { createProgressBackup, readProgressBackup } from './progress-backup.js';
 import { normalizeDirectionMode, nextDirectionMode } from './vocab-direction.js';
 import { reviewIdentity, reviewCards } from './vocab-review-identity.js';
 import { retentionDayKey, normalizeRetention, retentionDeck, reviewRetention } from './retention-deck.js';
-import { UNITS, FOUNDATION_UNITS, TEXTBOOK_UNITS, UNIT_URLS } from './content/manifest.js';
+import { UNITS, CORE_FOUNDATION_UNITS, SUPPLEMENTAL_UNITS, TEXTBOOK_UNITS, UNIT_URLS, getSelectableUnits } from './content/manifest.js';
 import { loadProgress, normalizeProgress, saveProgress, recordAnswer, dueVocab, getGamificationSummary, getCardStats, getVocabProgressEntry, getAchievements, syncGamificationCelebrations, STUDY_LEVELS } from './progress.js';
 import { createDeck, reviewVocab, nextVocabRound, orderDeck } from './vocab-deck.js';
 import { dueBuckets, proficiencyBands } from './vocab-charts.js';
-import { SELECTION_KEY, normalizeLessonIds, selectedUnits, itemsForMode, nextLessonId } from './lesson-selection.js';
+import { SELECTION_KEY, normalizeLessonIds, selectedUnits, itemsForMode, nextLessonId, loadLessonSelection, selectionVocabulary, topicLabel } from './lesson-selection.js';
 import { VOCAB_SECTIONS, filterVocabSection, vocabSectionCounts, topicVocabularyPreview } from './vocab-sections.js';
 import { orderMorphology } from './morphology-order.js';
 import { selectMorphologyFamilies, familyQuestions } from './content/morphology-families.js';
-import { resolveCustomVocabulary, customVocabularyCounts, FOCUS_LIMIT_KEY, focusLimitEnabled } from './content/vocab/custom-focus.js';
+import { customVocabularyCounts, FOCUS_LIMIT_KEY, focusLimitEnabled, FOCUS_TOPIC_IDS } from './content/vocab/custom-focus.js';
 
 const panel = document.querySelector('#study-panel');
 const deckActions = document.querySelector('#deck-actions');
@@ -30,12 +30,13 @@ const toolbar = document.querySelector('#vocab-toolbar');
 const vocabSectionWrap = document.querySelector('#vocab-section-wrap');
 const vocabSectionSelect = document.querySelector('#vocab-section');
 const lessonVocabSectionSelect = document.querySelector('#lesson-vocab-section');
-const vocabDeckSelect = document.querySelector('#vocab-deck');
-const vocabDeckWrap = document.querySelector('#vocab-deck-wrap');
+const focusGrid = document.querySelector('#focus-grid');
+const supplementalGrid = document.querySelector('#supplemental-grid');
 const focusLimitWrap = document.querySelector('#focus-limit-wrap');
 const focusLimitButton = document.querySelector('#focus-limit-toggle');
 const focusLimitSummary = document.querySelector('#focus-limit-summary');
 let focusLimited = focusLimitEnabled(localStorage);
+const selectableUnits = () => getSelectableUnits({ limit: focusLimited });
 const progressDialog = document.querySelector('#progress-dialog');
 const openProgress = document.querySelector('#open-progress');
 const progressHero = document.querySelector('#progress-hero');
@@ -51,15 +52,14 @@ const shuffleButton = document.querySelector('#shuffle-button');
 const morphDirectionButton = document.querySelector('#morph-direction-button');
 let progress = loadProgress(localStorage);
 let mode = 'vocabulary';
-let lessonIds;
-try { lessonIds = normalizeLessonIds(JSON.parse(localStorage.getItem(SELECTION_KEY) || 'null'), UNITS, [TEXTBOOK_UNITS[0].id]); }
-catch { lessonIds = [TEXTBOOK_UNITS[0].id]; }
+let lessonIds = loadLessonSelection(localStorage, selectableUnits(), [TEXTBOOK_UNITS[0].id]);
 let itemIndex = 0;
 let stepIndex = 0;
 let revealed = false;
 let chosen = null;
 let translationShown = false;
-let spaced = true;
+const SPACED_KEY = 'indonesian-study-spaced-v1';
+let spaced = localStorage.getItem(SPACED_KEY) !== 'false';
 const VOCAB_DIRECTION_KEY = 'indonesian-study-vocab-direction-v1';
 let directionMode = normalizeDirectionMode(localStorage.getItem(VOCAB_DIRECTION_KEY));
 const MORPH_DIRECTION_KEY = 'indonesian-study-morph-direction-v1';
@@ -68,8 +68,6 @@ const SHUFFLE_KEY = 'indonesian-study-shuffle-v1';
 let shuffle = localStorage.getItem(SHUFFLE_KEY) === 'true';
 const VOCAB_SECTION_KEY = 'indonesian-study-vocab-section-v1';
 let vocabSection = VOCAB_SECTIONS.some(([key]) => key === localStorage.getItem(VOCAB_SECTION_KEY)) ? localStorage.getItem(VOCAB_SECTION_KEY) : 'all';
-const VOCAB_DECK_KEY = 'indonesian-study-vocab-deck-v1';
-let vocabDeckMode = ['lesson', 'active', 'completed'].includes(localStorage.getItem(VOCAB_DECK_KEY)) ? localStorage.getItem(VOCAB_DECK_KEY) : 'lesson';
 const currentVocabDirection = () => reviewIdentity(deck?.active[0], directionMode).direction;
 const deckDirection = () => directionMode;
 const RETENTION_KEY = 'indonesian-study-retention-v1';
@@ -80,7 +78,7 @@ try { retentionState = normalizeRetention(JSON.parse(localStorage.getItem(RETENT
 catch { retentionState = normalizeRetention(null); }
 const retentionButton = document.querySelector('#retention-toggle');
 const newBatchButton = document.querySelector('#new-retention-batch');
-const retentionScope = () => JSON.stringify([vocabDeckMode, [...lessonIds].sort(), vocabSection, directionMode === 'random' ? 'random-both-v2' : directionMode, spaced, ...(vocabDeckMode === 'active' ? [focusLimited ? 'top100' : 'all-focus'] : [])]);
+const retentionScope = () => JSON.stringify(['topics-v2', [...lessonIds].sort(), vocabSection, directionMode === 'random' ? 'random-both-v2' : directionMode, spaced, ...(lessonIds.includes(FOCUS_TOPIC_IDS.active) ? [focusLimited ? 'top100' : 'all-focus'] : [])]);
 function saveRetention() { localStorage.setItem(RETENTION_KEY, JSON.stringify(retentionState)); }
 function pickRetentionBatch() { startVocabDeck(true); render(); }
 let deck;
@@ -99,7 +97,7 @@ const button = (label, className, action) => {
   element.type = 'button'; element.addEventListener('click', action); return element;
 };
 const pool = () => {
-  if (mode !== 'morphology') return itemsForMode(UNITS, lessonIds, mode);
+  if (mode !== 'morphology') return itemsForMode(selectableUnits(), lessonIds, mode);
   const families = selectMorphologyFamilies(lessonIds);
   if (!morphOrder) morphOrder = orderMorphology(families, null, -1, shuffle);
   const byId = new Map(families.map(item => [item.id, item]));
@@ -276,13 +274,9 @@ function renderProgress() {
   const direction = deckDirection();
   const reviewed = cards.filter(card => getVocabProgressEntry(progress, card.id, direction));
   const due = dueVocab(cards, progress, Date.now(), direction).length;
-  const deckLabel = vocabDeckMode === 'active' ? 'Struggling words'
-    : vocabDeckMode === 'completed' ? 'Completed focus words'
-    : 'Lesson vocabulary';
+  const deckLabel = 'Selected vocabulary';
   const directionLabel = directionMode === 'random' ? 'Random' : directionMode === 'e2i' ? 'English → Indonesian' : 'Indonesian → English';
-  const selectionLabel = vocabDeckMode === 'lesson'
-    ? `${lessonIds.length} selected topic${lessonIds.length === 1 ? '' : 's'}`
-    : `${cards.length} selected focus word${cards.length === 1 ? '' : 's'}`;
+  const selectionLabel = `${lessonIds.length} selected topic${lessonIds.length === 1 ? '' : 's'}`;
   const countLabel = directionMode === 'random' ? `${poolVocab().length} words · ${cards.length} directional cards` : selectionLabel;
   vocabProgressSummary.textContent = `${deckLabel} · ${countLabel} · ${directionLabel} · ${reviewed.length} practiced · ${due} due`;
   analytics.replaceChildren(
@@ -359,44 +353,25 @@ function head(label, count) {
 }
 
 function renderGuide() {
-  const units = selectedUnits(UNITS, lessonIds);
-  const focus = mode === 'morphology' && units.length === 1
-    ? `Compare forms of ${selectMorphologyFamilies(lessonIds).map(family => family.root).join(', ')}. Choose a form or explain an affix's effect; each choice comes from the same root.`
+  const units = selectedUnits(selectableUnits(), lessonIds);
+  const families = selectMorphologyFamilies(lessonIds);
+  const focus = mode === 'morphology' && units.length === 1 && families.length
+    ? `Compare forms of ${families.map(family => family.root).join(', ')}. Choose a form or explain an affix's effect; each choice comes from the same root.`
     : units.length === 1 ? (units[0].guide?.[mode] || (mode === 'grammar' && units[0].bookTopic ? `Choose the construction that fits the sentence and read why the other options change its meaning.` : null)) : null;
   guide.hidden = !focus;
   guide.replaceChildren();
   if (focus) add(guide, node('strong', '', 'LESSON FOCUS'), node('p', '', focus));
 }
 function renderWordList() {
-  if (mode === 'vocabulary' && vocabDeckMode !== 'lesson') {
-    const cards = poolVocab();
-    wordList.hidden = false;
-    const label = vocabDeckMode === 'active' ? 'Struggling words' : 'Completed focus words';
-    wordList.querySelector('summary').textContent = `${label} · ${cards.length} words`;
-    wordListContent.replaceChildren();
-    if (!wordList.open) return;
-    const group = node('section', 'word-list-group');
-    group.append(node('h3', '', label));
-    if (!cards.length) group.append(node('p', 'empty', 'No words in this deck yet.'));
-    for (const card of cards) {
-      const row = node('div', 'word-list-row');
-      add(row, node('strong', '', card.form), node('span', '', card.meaning));
-      row.append(node('small', '', [card.pos, card.register, card.focusSource].filter(Boolean).join(' · ')));
-      group.append(row);
-    }
-    wordListContent.append(group);
-    return;
-  }
-
-  wordList.hidden = mode === 'vocabulary' && vocabDeckMode !== 'lesson' ? false : !lessonIds.length;
-  const cards = itemsForMode(UNITS, lessonIds, 'vocabulary');
+  wordList.hidden = !lessonIds.length;
+  const cards = poolVocab();
   const supplemental = cards.filter(card => card.sourceRootId).length;
   wordList.querySelector('summary').textContent = `Vocabulary list · ${cards.length} words${supplemental ? ` (${supplemental} supplemental)` : ''}`;
   wordListContent.replaceChildren();
   if (!wordList.open) return;
-  for (const unit of selectedUnits(UNITS, lessonIds)) {
+  for (const unit of selectedUnits(selectableUnits(), lessonIds)) {
     const group = node('section', 'word-list-group');
-    group.append(node('h3', '', `${unit.bookTopic ? `Topik ${unit.bookTopic}` : 'Foundation'} · ${unit.title}`));
+    group.append(node('h3', '', `${topicLabel(unit)} · ${unit.title}`));
     for (const [key, label] of VOCAB_SECTIONS.slice(1)) {
       const vocabulary = filterVocabSection(unit.vocabulary, key);
       if (!vocabulary.length) continue;
@@ -404,7 +379,7 @@ function renderWordList() {
       for (const card of vocabulary) {
         const row = node('div', 'word-list-row');
         add(row, node('strong', '', card.form), node('span', '', card.meaning));
-        row.append(node('small', '', `${card.pos} · ${card.register}`));
+        row.append(node('small', '', [card.pos, card.register, card.focusSource].filter(Boolean).join(' · ')));
         group.append(row);
       }
     }
@@ -413,7 +388,7 @@ function renderWordList() {
 }
 
 function renderVocabSectionSelector() {
-  const counts = vocabSectionCounts(itemsForMode(UNITS, lessonIds, 'vocabulary'));
+  const counts = vocabSectionCounts(selectionVocabulary(selectableUnits(), lessonIds));
   for (const select of [vocabSectionSelect, lessonVocabSectionSelect]) {
     select.replaceChildren(...VOCAB_SECTIONS.map(([key, label]) => {
       const option = node('option', '', `${label} · ${counts[key]}`);
@@ -423,24 +398,8 @@ function renderVocabSectionSelector() {
     select.value = vocabSection;
   }
 }
-function renderVocabDeckSelector() {
-  const counts = customVocabularyCounts(UNITS, { limit: focusLimited });
-  const options = [
-    ['lesson', 'Lesson vocabulary'],
-    ['active', `Struggling words · ${counts.active}`],
-    ['completed', `Completed focus words · ${counts.completed}`]
-  ];
-  vocabDeckSelect.replaceChildren(...options.map(([key, label]) => {
-    const option = node('option', '', label);
-    option.value = key;
-    return option;
-  }));
-  vocabDeckSelect.value = vocabDeckMode;
-  vocabDeckWrap.hidden = mode !== 'vocabulary';
-}
-
 function renderFocusLimit() {
-  focusLimitWrap.hidden = mode !== 'vocabulary' || vocabDeckMode !== 'active';
+  focusLimitWrap.hidden = mode !== 'vocabulary' || !lessonIds.includes(FOCUS_TOPIC_IDS.active);
   focusLimitButton.setAttribute('aria-pressed', String(focusLimited));
   focusLimitButton.textContent = `Top 100: ${focusLimited ? 'On' : 'Off'}`;
   const counts = customVocabularyCounts(UNITS, { limit: focusLimited });
@@ -448,9 +407,9 @@ function renderFocusLimit() {
 }
 
 function describeSelection() {
-  const units = selectedUnits(UNITS, lessonIds);
+  const units = selectedUnits(selectableUnits(), lessonIds);
   const label = !units.length ? 'No lessons selected'
-    : units.length === 1 ? `${units[0].bookTopic ? `Topik ${units[0].bookTopic}` : 'Foundation'} · ${units[0].title}`
+    : units.length === 1 ? `${topicLabel(units[0])} · ${units[0].title}`
     : `${units.length} lessons selected`;
   selectionSummary.textContent = label;
   dialogSelectionSummary.textContent = label;
@@ -459,22 +418,24 @@ function describeSelection() {
     : `${units.length} lessons selected. Practice combines their exercises in book order.`;
 }
 function renderLessonSelector() {
-  for (const [grid, units] of [[lessonGrid, TEXTBOOK_UNITS], [foundationGrid, FOUNDATION_UNITS]]) {
+  const focusUnits = selectableUnits().filter(unit => unit.focusDeck);
+  for (const [grid, units] of [[focusGrid, focusUnits], [lessonGrid, TEXTBOOK_UNITS], [foundationGrid, CORE_FOUNDATION_UNITS], [supplementalGrid, SUPPLEMENTAL_UNITS]]) {
     grid.replaceChildren();
     for (const unit of units) {
       const selected = lessonIds.includes(unit.id);
-      const name = unit.bookTopic ? `Topik ${unit.bookTopic}` : `Foundation ${unit.level}`;
-      const { focused, addedCount, sample } = topicVocabularyPreview(unit, vocabSection);
+      const name = topicLabel(unit);
+      const { focused, addedCount, sample } = topicVocabularyPreview(unit, unit.focusDeck ? 'all' : vocabSection);
       const wrapper = node('div', 'lesson-option');
       const tile = button('', 'lesson-tile' + (selected ? ' selected' : ''), () => {
-        lessonIds = selected ? lessonIds.filter(id => id !== unit.id) : normalizeLessonIds([...lessonIds, unit.id], UNITS);
+        lessonIds = selected ? lessonIds.filter(id => id !== unit.id) : normalizeLessonIds([...lessonIds, unit.id], selectableUnits());
         saveLessonSelection();
         if (lessonDialog.open) [...grid.querySelectorAll('.lesson-tile')].find(candidate => candidate.dataset.lessonId === unit.id)?.focus();
       });
       tile.dataset.lessonId = unit.id;
+      tile.title = `${name} · ${unit.title}`;
       tile.setAttribute('aria-pressed', String(selected));
       const familyCount = selectMorphologyFamilies([unit.id]).length;
-      add(tile, node('strong', '', name), node('span', 'lesson-title', unit.title), node('small', '', vocabSection === 'all' ? `${unit.vocabulary.length} words · ${addedCount} new PBWL · ${familyCount} root ${familyCount === 1 ? 'family' : 'families'}` : `${focused.length} in this focus · ${unit.vocabulary.length} total words`));
+      add(tile, node('strong', '', name), node('span', 'lesson-title', unit.title), node('small', '', unit.focusDeck || unit.supplemental ? `${unit.vocabulary.length} words · vocabulary only` : vocabSection === 'all' ? `${unit.vocabulary.length} words · ${addedCount} new PBWL · ${familyCount} root ${familyCount === 1 ? 'family' : 'families'}` : `${focused.length} in this focus · ${unit.vocabulary.length} total words`));
       if (sample.length) tile.append(node('span', 'lesson-word-preview', sample.map(card => card.form).join(' · ')));
       wrapper.append(tile);
       const details = node('details', 'lesson-words');
@@ -483,7 +444,7 @@ function renderLessonSelector() {
         if (!details.open || details.querySelector('.lesson-words-content')) return;
         const content = node('div', 'lesson-words-content');
         for (const [section, label] of VOCAB_SECTIONS.slice(1)) {
-          if (vocabSection !== 'all' && vocabSection !== section) continue;
+          if (!unit.focusDeck && vocabSection !== 'all' && vocabSection !== section) continue;
           const cards = filterVocabSection(unit.vocabulary, section);
           if (!cards.length) continue;
           content.append(node('h4', '', `${label} · ${cards.length}`));
@@ -498,7 +459,7 @@ function renderLessonSelector() {
 }
 function saveLessonSelection() {
   localStorage.setItem(SELECTION_KEY, JSON.stringify(lessonIds));
-  renderLessonSelector(); describeSelection(); renderGuide(); renderWordList(); renderVocabSectionSelector(); renderVocabDeckSelector();
+  renderLessonSelector(); describeSelection(); renderGuide(); renderWordList(); renderVocabSectionSelector();
   itemIndex = 0; stepIndex = 0; chosen = null; translationShown = false;
   morphOrder = null;
   startVocabDeck(); renderProgress(); render();
@@ -518,9 +479,7 @@ function nextLabel(items) {
   return itemIndex === items.length - 1 && nextLessonId(UNITS, lessonIds) ? 'Next lesson' : mode === 'grammar' ? 'Next question' : mode === 'morphology' ? 'Next root family' : 'Next item';
 }
 
-const poolVocab = () => vocabDeckMode === 'lesson'
-  ? filterVocabSection(itemsForMode(UNITS, lessonIds, 'vocabulary'), vocabSection)
-  : resolveCustomVocabulary(UNITS, vocabDeckMode, { limit: focusLimited });
+const poolVocab = () => selectionVocabulary(selectableUnits(), lessonIds, vocabSection);
 const studyVocab = () => reviewCards(poolVocab(), directionMode);
 function startVocabDeck(replace = false) {
   if (retention) {
@@ -626,16 +585,14 @@ function flipCard() {
 function renderVocab() {
   const items = studyVocab();
   if (!items.length) {
-    const message = vocabDeckMode === 'completed' ? 'No retired focus words yet. Words moved out of the active focus deck will appear here when they are not already covered by another lesson.'
-      : vocabDeckMode === 'active' ? 'No active struggling words are configured.'
-      : lessonIds.length ? 'No words in this section. Choose another vocabulary section.' : 'Select a textbook lesson or foundation set to begin.';
+    const message = lessonIds.length ? 'No words in this selection. Choose another topic or vocabulary section.' : 'Choose one or more topics to begin.';
     panel.append(node('p', 'empty', message)); return;
   }
   if (!deck || retention && retentionState.day !== retentionDayKey()) startVocabDeck();
   // Let the review panel show this live batch without simulating SRS moves.
   panel.dataset.retentionActiveIds = JSON.stringify(retention ? deck.active : null);
   panel.dataset.vocabDirection = currentVocabDirection();
-  const headLabel = vocabDeckMode === 'active' ? 'VOCABULARY · STRUGGLING WORDS' : vocabDeckMode === 'completed' ? 'VOCABULARY · COMPLETED FOCUS' : 'VOCABULARY · FLIP CARDS';
+  const headLabel = 'VOCABULARY · FLIP CARDS';
   head(retention ? 'VOCABULARY · RETENTION · 20 CARDS' : headLabel, `${deck.completed} of ${deck.total} completed`);
   if (retention && !deck.active.length) {
     add(panel, node('h2', '', deck.total ? 'Retention batch complete' : 'No eligible cards right now'), node('p', 'subtitle', 'Progress is saved. Easy-cleared words stay out for five days, independently of spaced-review dates.'));
@@ -759,7 +716,9 @@ function renderGrammar(item, items) {
 function render() {
   panel.replaceChildren();
   retentionButton.setAttribute('aria-pressed', String(retention));
-  retentionButton.textContent = `Retention · 20 cards: ${retention ? 'On' : 'Off'}`;
+  retentionButton.setAttribute('aria-checked', String(retention));
+  spacedButton.setAttribute('aria-pressed', String(spaced));
+  spacedButton.setAttribute('aria-checked', String(spaced));
   newBatchButton.hidden = mode !== 'vocabulary' || !retention;
   deckActions.hidden = mode !== 'vocabulary' && mode !== 'morphology';
   toolbar.hidden = mode !== 'vocabulary';
@@ -771,10 +730,9 @@ function render() {
   morphDirectionButton.setAttribute('aria-pressed', String(morphReverse));
   morphDirectionButton.textContent = morphReverse ? 'Mode: Select a form' : 'Mode: Explain affixes';
   shuffleButton.hidden = mode !== 'vocabulary' && mode !== 'morphology';
-  vocabDeckWrap.hidden = mode !== 'vocabulary';
-  vocabSectionWrap.hidden = mode !== 'vocabulary' || vocabDeckMode !== 'lesson';
+  vocabSectionWrap.hidden = mode !== 'vocabulary' || !selectedUnits(selectableUnits(), lessonIds).some(unit => !unit.focusDeck);
   renderFocusLimit();
-  wordList.hidden = mode === 'vocabulary' && vocabDeckMode !== 'lesson' ? false : !lessonIds.length;
+  wordList.hidden = !lessonIds.length;
   if (mode === 'vocabulary') { renderVocab(); return; }
   const items = pool();
   if (!items.length) { panel.append(node('p', 'empty', 'No exercises in this selection yet.')); return; }
@@ -799,7 +757,7 @@ lessonDialog.addEventListener('close', () => openLessons.focus());
 document.querySelector('#close-lessons').addEventListener('click', () => lessonDialog.close());
 document.querySelector('#done-lessons').addEventListener('click', () => lessonDialog.close());
 document.querySelector('#select-all-topics').addEventListener('click', () => {
-  lessonIds = normalizeLessonIds([...lessonIds, ...TEXTBOOK_UNITS.map(unit => unit.id)], UNITS);
+  lessonIds = normalizeLessonIds([...lessonIds, ...TEXTBOOK_UNITS.map(unit => unit.id)], selectableUnits());
   saveLessonSelection();
 });
 document.querySelector('#clear-lessons').addEventListener('click', () => { lessonIds = []; saveLessonSelection(); });
@@ -815,14 +773,8 @@ focusLimitButton.addEventListener('click', () => {
   focusLimited = !focusLimited;
   localStorage.setItem(FOCUS_LIMIT_KEY, String(focusLimited));
   itemIndex = 0; revealed = false;
-  renderVocabDeckSelector(); renderWordList();
-  startVocabDeck(); renderProgress(); render();
-});
-vocabDeckSelect.addEventListener('change', () => {
-  vocabDeckMode = vocabDeckSelect.value;
-  localStorage.setItem(VOCAB_DECK_KEY, vocabDeckMode);
-  itemIndex = 0; revealed = false;
-  renderVocabDeckSelector(); renderWordList();
+  renderWordList();
+  renderLessonSelector(); describeSelection(); renderVocabSectionSelector();
   startVocabDeck(); renderProgress(); render();
 });
 lessonVocabSectionSelect.addEventListener('change', () => chooseVocabSection(lessonVocabSectionSelect.value));
@@ -863,7 +815,7 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => {
   if (!document.hidden && mode === 'vocabulary' && retention && retentionState.day !== retentionDayKey()) { startVocabDeck(); render(); }
 }, 15000);
-spacedButton.addEventListener('click', () => { spaced = !spaced; spacedButton.setAttribute('aria-pressed', String(spaced)); spacedButton.textContent = `Spaced review: ${spaced ? 'On' : 'Off'}`; startVocabDeck(); render(); });
+spacedButton.addEventListener('click', () => { spaced = !spaced; localStorage.setItem(SPACED_KEY, String(spaced)); startVocabDeck(); render(); });
 directionButton.addEventListener('click', () => {
   directionMode = nextDirectionMode(directionMode);
   localStorage.setItem(VOCAB_DIRECTION_KEY, directionMode);
@@ -908,22 +860,38 @@ document.addEventListener('keydown', event => {
   if (event.code === 'ArrowRight' || event.key === 'n' || event.key === 'N') { event.preventDefault(); markVocab('next'); return; }
   if (event.code === 'Space' || event.code === 'Enter') { event.preventDefault(); flipCard(); }
 });
-const themeSelect = document.querySelector('#theme-select');
 const THEME_KEY = 'indonesian-study-theme';
+const FONT_KEY = 'indonesian-study-font-v1';
+const TEXT_SIZE_KEY = 'indonesian-study-text-size-v1';
 let theme = ['system','light','dark'].includes(localStorage.getItem(THEME_KEY)) ? localStorage.getItem(THEME_KEY) : 'system';
+let studyFont = localStorage.getItem(FONT_KEY) === 'sans' ? 'sans' : 'serif';
+let textSize = ['medium','large','x-large'].includes(localStorage.getItem(TEXT_SIZE_KEY)) ? localStorage.getItem(TEXT_SIZE_KEY) : 'medium';
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-function applyTheme() {
+function applyDisplayPreferences() {
   const dark = theme === 'dark' || theme === 'system' && systemTheme.matches;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.studyFont = studyFont;
+  document.documentElement.dataset.textSize = textSize;
   document.querySelector('meta[name="theme-color"]').content = dark ? '#29141c' : '#63303a';
-  themeSelect.value = theme;
+  for (const [attribute, value] of [['themeMode', theme], ['studyFont', studyFont], ['textSize', textSize]]) {
+    const selector = attribute === 'themeMode' ? '[data-theme-mode]' : attribute === 'studyFont' ? 'button[data-study-font]' : 'button[data-text-size]';
+    for (const control of document.querySelectorAll(selector)) control.setAttribute('aria-pressed', String(control.dataset[attribute] === value));
+  }
 }
-themeSelect.addEventListener('change', () => { theme = themeSelect.value; localStorage.setItem(THEME_KEY, theme); applyTheme(); });
-systemTheme.addEventListener?.('change', applyTheme);
-applyTheme();
+for (const control of document.querySelectorAll('[data-theme-mode]')) control.addEventListener('click', () => {
+  theme = control.dataset.themeMode; localStorage.setItem(THEME_KEY, theme); applyDisplayPreferences();
+});
+for (const control of document.querySelectorAll('button[data-study-font]')) control.addEventListener('click', () => {
+  studyFont = control.dataset.studyFont; localStorage.setItem(FONT_KEY, studyFont); applyDisplayPreferences();
+});
+for (const control of document.querySelectorAll('button[data-text-size]')) control.addEventListener('click', () => {
+  textSize = control.dataset.textSize; localStorage.setItem(TEXT_SIZE_KEY, textSize); applyDisplayPreferences();
+});
+systemTheme.addEventListener?.('change', applyDisplayPreferences);
+applyDisplayPreferences();
 shuffleButton.setAttribute('aria-pressed', String(shuffle));
 shuffleButton.textContent = `Shuffle: ${shuffle ? 'On' : 'Off'}`;
-renderLessonSelector(); describeSelection(); renderGuide(); renderWordList(); renderVocabSectionSelector(); renderVocabDeckSelector(); startVocabDeck(); syncCelebrations(false); renderProgress(); render();
+renderLessonSelector(); describeSelection(); renderGuide(); renderWordList(); renderVocabSectionSelector(); startVocabDeck(); syncCelebrations(false); renderProgress(); render();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const dialog = document.querySelector('#update-dialog');

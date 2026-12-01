@@ -31,7 +31,7 @@ test('manifest exposes two selectable vocabulary-only supplemental lessons', () 
   assert.ok(Array.isArray(manifest.SUPPLEMENTAL_UNITS));
   assert.equal(manifest.SUPPLEMENTAL_UNITS.length, 2);
   assert.ok(Array.isArray(manifest.SELECTABLE_UNITS));
-  assert.equal(manifest.SELECTABLE_UNITS.length, manifest.UNITS.length);
+  assert.equal(manifest.SELECTABLE_UNITS.length, manifest.UNITS.length + 2); // selectable personal focus topics
   assert.equal(manifest.UNITS.length, manifest.CORE_UNITS.length + 2);
   for (const unit of manifest.SUPPLEMENTAL_UNITS) {
     assert.ok(manifest.SELECTABLE_UNITS.some(candidate => candidate.id === unit.id));

@@ -18,6 +18,7 @@ const slug = value => normalizeForm(value).replace(/\s+/g, '-');
 export const MAX_ACTIVE_STRUGGLE_WORDS = 100;
 export const FOCUS_LIMIT_KEY = 'indonesian-study-focus-top100-v1';
 export const focusLimitEnabled = storage => storage?.getItem(FOCUS_LIMIT_KEY) !== 'false';
+export const FOCUS_TOPIC_IDS = { active: 'id-focus-struggling', completed: 'id-focus-completed' };
 
 export const ACTIVE_STRUGGLE_WORDS = [
   { id: 'id-focus-anggota', form: 'anggota', meaning: 'member', pos: 'noun', register: 'neutral', kind: 'root', section: 'reading', source: 'library notice, Nov 29', example: 'Setiap anggota boleh meminjam tiga buku.', note: 'Anggota perpustakaan = library member; setiap anggota = each member, not each area.' },
@@ -367,4 +368,18 @@ export function customVocabularyCounts(units, options = {}) {
     allActive: ACTIVE_STRUGGLE_WORDS.length,
     completed: resolveCustomVocabulary(units, 'completed').length
   };
+}
+
+// Topic membership is a view of canonical cards, never a new review identity.
+export function buildFocusUnits(units, options = {}) {
+  return ['active', 'completed'].map(deck => ({
+    id: FOCUS_TOPIC_IDS[deck],
+    title: deck === 'active' ? 'Struggling words' : 'Completed words',
+    description: deck === 'active'
+      ? 'Words from your lessons that need extra attention. Top 100 prioritizes common-use vocabulary.'
+      : 'Retired personal vocabulary kept for optional review.',
+    focusDeck: deck,
+    vocabulary: resolveCustomVocabulary(units, deck, options),
+    morphology: [], grammar: [], readings: []
+  }));
 }

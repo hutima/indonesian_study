@@ -84,3 +84,49 @@ button:focus-visible,select:focus-visible,summary:focus-visible,.flashcard:focus
 .deck-actions[hidden],.deck-actions>[hidden]{display:none}
 .deck-actions>button{flex:1 1 10rem;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .deck-actions:not([hidden])+.study-panel{margin-top:0}
+
+/* Shared selector rhythm: equal tiles, with previews outside the selection box. */
+.lesson-dialog .lesson-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:start;gap:10px}
+.lesson-dialog .lesson-option{min-width:0}
+.lesson-dialog .lesson-tile{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;width:100%;height:160px;min-height:160px;padding:12px;text-align:center;overflow:hidden}
+.lesson-dialog .lesson-tile strong{font-size:11px;line-height:1.25;letter-spacing:.03em}
+.lesson-dialog .lesson-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:32px;line-height:16px;font-size:13px}
+.lesson-dialog .lesson-tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:30px;line-height:15px;font-size:11px}
+.lesson-dialog .lesson-word-preview{display:block;margin-top:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:15px}
+.lesson-words{min-width:0}.lesson-words-content{max-height:240px;overflow:auto}
+.personal-selector{margin:0 0 20px}.personal-selector h3,.selector-group-title{font-size:12px;letter-spacing:.07em;color:var(--green);margin:12px 0 10px}
+.lesson-dialog{display:none;flex-direction:column;overflow:hidden}.lesson-dialog[open]{display:flex}
+.lesson-dialog .dialog-scroll{min-height:0;flex:1;max-height:none;overscroll-behavior:contain}
+.dialog-header,.dialog-footer,.lesson-vocab-control,.lesson-dialog>.selector-actions{flex-shrink:0}
+@media(max-width:600px){.lesson-dialog .lesson-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dialog-header{padding:18px 16px 10px}.dialog-scroll{padding:0 16px 16px}.dialog-footer{padding:12px 16px}.lesson-dialog .lesson-tile{height:160px;min-height:160px}}
+
+/* Full-width settings and aligned switches follow the Duff control layout. */
+.settings-panel.utility-section{position:static;margin:0 0 18px;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.settings-panel.utility-section>summary{display:flex;justify-content:space-between;border:0;border-radius:12px;padding:14px 16px;font-size:12px;letter-spacing:.04em;color:var(--green)}
+.settings-panel.utility-section .settings-content{position:static;width:100%;padding:0 16px 16px;border:0;border-radius:0;box-shadow:none}
+.settings-content>section,.settings-content>.reset-tools{border-top:1px solid var(--line);padding:14px 0 0;margin:14px 0 0}
+.settings-content h3{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.display-prefs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:12px;color:var(--muted)}
+.segmented-control{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
+.segmented-control button{min-height:36px;border:0;border-radius:5px;padding:7px 12px;background:transparent;color:var(--muted);font-size:12px}
+.segmented-control button[aria-pressed="true"]{background:var(--tint);color:var(--green);font-weight:700}
+.settings-content .vocab-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.settings-content .vocab-toolbar .toggle-label{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;padding:4px 0;margin:0;text-align:left;background:transparent;color:var(--ink);font-size:12px;letter-spacing:.03em}
+.toggle-switch{position:relative;display:block;flex:0 0 34px;width:34px;height:18px;border:1px solid var(--line);border-radius:10px;background:var(--line)}
+.toggle-switch::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--muted);transition:transform .15s}
+.toggle-label[aria-checked="true"] .toggle-switch{border-color:var(--green);background:var(--tint)}
+.toggle-label[aria-checked="true"] .toggle-switch::after{transform:translateX(16px);background:var(--green)}
+.settings-content p{font-size:12px;line-height:1.5;color:var(--muted);margin:5px 0 10px}
+.setting-row p{margin:0 0 0 44px;max-width:60ch}
+.progress-tools-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.progress-tools-actions button,.progress-tools-actions .import-label{min-height:40px;margin:0;padding:9px 14px;font-size:12px}
+.reset-tools>summary{font-size:12px;color:var(--amber);cursor:pointer}.reset-tools button{min-height:40px}
+#focus-limit-wrap{flex-wrap:wrap}#focus-limit-summary{white-space:normal;overflow:visible}
+:root{--study-font:Georgia,serif;--study-text-scale:1}
+:root[data-study-font="sans"]{--study-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root[data-text-size="large"]{--study-text-scale:1.12}:root[data-text-size="x-large"]{--study-text-scale:1.25}
+.card-word,.word,.passage{font-family:var(--study-font)}
+.card-word{font-size:calc(clamp(27px,4vw,43px) * var(--study-text-scale))}
+.word{font-size:calc(50px * var(--study-text-scale))}.passage{font-size:calc(22px * var(--study-text-scale))}
+@media(max-width:800px){.word{font-size:calc(41px * var(--study-text-scale))}}
+@media(max-width:600px){.card-word{font-size:calc(29px * var(--study-text-scale))}.display-prefs-row{align-items:flex-start;flex-wrap:wrap}.segmented-control button{padding:7px 10px}}
+@media(prefers-reduced-motion:reduce){.toggle-switch::after{transition:none}}

@@ -1,16 +1,15 @@
 import { reviewIdentity, reviewCards } from './vocab-review-identity.js';
-import { UNITS, TEXTBOOK_UNITS } from './content/manifest.js';
+import { getSelectableUnits, TEXTBOOK_UNITS } from './content/manifest.js';
 import { loadProgress, saveProgress, dueVocab, getCardStats } from './progress.js';
 import { dueBuckets } from './vocab-charts.js';
-import { SELECTION_KEY, normalizeLessonIds, itemsForMode } from './lesson-selection.js';
-import { VOCAB_SECTIONS, filterVocabSection } from './vocab-sections.js';
-import { resolveCustomVocabulary, focusLimitEnabled } from './content/vocab/custom-focus.js';
+import { loadLessonSelection, selectionVocabulary, selectedUnits } from './lesson-selection.js';
+import { VOCAB_SECTIONS } from './vocab-sections.js';
+import { focusLimitEnabled } from './content/vocab/custom-focus.js';
 import { msFromDays, daysFromMs } from './js/domain/srs/scheduler.js';
 import { advanceVocabScheduling, returnVocabToDue, sortReviewCards, createReviewSession, advanceReviewSession } from './vocab-review-state.js';
 
 const VOCAB_DIRECTION_KEY = 'indonesian-study-vocab-direction-v1';
 const VOCAB_SECTION_KEY = 'indonesian-study-vocab-section-v1';
-const VOCAB_DECK_KEY = 'indonesian-study-vocab-deck-v1';
 // Match Duff: start each visit with the word just reviewed at the top.
 // Other sort choices apply only for the current visit.
 let reviewSortMode = 'lastSeen';
@@ -24,20 +23,14 @@ function currentDirection() {
 }
 
 function currentCards() {
-  let lessonIds;
-  try {
-    lessonIds = normalizeLessonIds(JSON.parse(localStorage.getItem(SELECTION_KEY) || 'null'), UNITS, [TEXTBOOK_UNITS[0].id]);
-  } catch {
-    lessonIds = [TEXTBOOK_UNITS[0].id];
-  }
-  const deckMode = ['lesson', 'active', 'completed'].includes(localStorage.getItem(VOCAB_DECK_KEY))
-    ? localStorage.getItem(VOCAB_DECK_KEY)
-    : 'lesson';
-  if (deckMode !== 'lesson') return { cards: reviewCards(resolveCustomVocabulary(UNITS, deckMode, { limit: focusLimitEnabled(localStorage) }), currentDirection()), deckMode };
+  const units = getSelectableUnits({ limit: focusLimitEnabled(localStorage) });
+  const lessonIds = loadLessonSelection(localStorage, units, [TEXTBOOK_UNITS[0].id]);
   const section = VOCAB_SECTIONS.some(([key]) => key === localStorage.getItem(VOCAB_SECTION_KEY))
     ? localStorage.getItem(VOCAB_SECTION_KEY)
     : 'all';
-  return { cards: reviewCards(filterVocabSection(itemsForMode(UNITS, lessonIds, 'vocabulary'), section), currentDirection()), deckMode };
+  const labels = selectedUnits(units, lessonIds).map(unit => unit.title);
+  return { cards: reviewCards(selectionVocabulary(units, lessonIds, section), currentDirection()),
+    deckLabel: labels.length === 1 ? labels[0] : `${labels.length} selected topics` };
 }
 
 function spacedReviewOn() {
@@ -171,7 +164,7 @@ function renderReviewPanel() {
   shell.hidden = !vocabularyActive;
   if (!vocabularyActive) return;
 
-  const { cards, deckMode } = currentCards();
+  const { cards, deckLabel } = currentCards();
   const direction = currentDirection();
   const now = Date.now();
   const state = loadProgress(localStorage);
@@ -193,7 +186,6 @@ function renderReviewPanel() {
   const stats = cards.map(card => getCardStats(state, card.id, now, direction));
   const high = stats.filter(stat => stat.confidencePct != null && stat.confidencePct >= 80).length;
   const low = Math.max(cards.length - high, 0);
-  const deckLabel = deckMode === 'active' ? 'Struggling words' : deckMode === 'completed' ? 'Completed focus' : 'Full deck';
   const sortMode = reviewSortMode;
 
   shell.replaceChildren();
@@ -308,7 +300,7 @@ if (typeof document !== 'undefined' && typeof localStorage !== 'undefined') {
     if (event.target.closest('#study-panel, .tabs, #direction-toggle, #focus-limit-toggle, #spaced-toggle, #retention-toggle, #new-retention-batch, #shuffle-button, #open-lessons, #done-lessons, #lesson-dialog')) scheduleRender();
   });
   document.addEventListener('change', event => {
-    if (event.target.matches('#vocab-deck, #vocab-section, #lesson-vocab-section, #import-file')) {
+    if (event.target.matches('#vocab-section, #lesson-vocab-section, #import-file')) {
       resetLiveSession();
       scheduleRender();
     }
