@@ -21,6 +21,7 @@ actually exists here.
       nav.tabs
       #vocab-deck-wrap
       #vocab-section-wrap
+      #deck-actions (Shuffle and vocabulary-only Pick new 20)
       #study-panel
       #duff-review-shell (inserted dynamically after #study-panel in vocabulary mode)
       #word-list
@@ -247,3 +248,13 @@ Retention passes now rest for five elapsed days across selections within each di
 ## Random vocabulary direction
 
 `direction-toggle` cycles through Indonesian → English, English → Indonesian, and Random. Random combines both directional decks. Each word has separate Indonesian → English and English → Indonesian queue entries, filtered by each direction’s due date, then shuffled together. Queue identities preserve the displayed direction through flips, retries, Undo, and retention reloads. Grading, scheduling, review rows, and retention’s five-day exclusion use the direction shown. `vocab-direction.js` supplies mode cycling. `vocab-review-identity.js` expands the combined bank and maps each directional queue entry back to its canonical word ID; both modules are part of the offline shell.
+
+## Deck actions above the card
+
+`#deck-actions` moves the existing `#shuffle-button` and
+`#new-retention-batch` out of the settings/header into a wrapping row directly
+above `#study-panel`. The row is visible in vocabulary and morphology; Pick new
+20 is vocabulary-only while retention is on. Grammar and reading hide the row.
+Navigation and rating buttons remain inside the panel below the card. The
+existing IDs, click handlers, and shuffle preference are retained. Cache v35
+includes this layout update.
