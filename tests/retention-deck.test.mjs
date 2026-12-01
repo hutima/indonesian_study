@@ -1,17 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {retentionDayKey, normalizeRetention, retentionDeck, reviewRetention} from '../retention-deck.js';
-import {normalizeProgress, recordVocabReview} from '../progress.js';
+import {normalizeProgress, recordVocabReview, getVocabProgressEntry} from '../progress.js';
 const cards=Array.from({length:70},(_,i)=>({id:`word-${i}`,form:`kata${i}`,meaning:`word${i}`}));
 const now=new Date(2026,10,27,12).getTime();
-for(const spaced of [true,false]) test(`retention retries, neutral Pass, completion, persistence, and new batch (${spaced})`,()=>{
+for(const spaced of [true,false]) test(`retention retries, Hard navigation, completion, persistence, and new batch (${spaced})`,()=>{
  let progress=normalizeProgress(null);
  let {state,deck}=retentionDeck(cards,progress,null,'deck',spaced,'i2e',{now,random:()=>0});
  assert.equal(deck.total,20);assert.equal(new Set(deck.active).size,20);
  const original=[...deck.active];
- let before=JSON.stringify(progress);
  ({state,progress,deck}=reviewRetention(progress,state,'deck','next',spaced,now));
- assert.equal(JSON.stringify(progress),before);assert.equal(deck.active.at(-1),original[0]);
+ assert.equal(getVocabProgressEntry(progress,original[0]).again,1);assert.equal(deck.active.at(-1),original[0]);
  for(const action of ['again','unsure']) {
   ({state,progress,deck}=reviewRetention(progress,state,'deck',action,spaced,now));assert.equal(deck.active.length,20);
  }
@@ -69,3 +68,25 @@ test('five elapsed days exclude passes across scopes while normal due dates are 
  assert.equal(retentionDeck(only,progress,state,'only',true,'i2e',{now:now+5*86400000-1}).deck.total,0);
  assert.equal(retentionDeck(only,progress,state,'only',true,'i2e',{now:now+5*86400000}).deck.total,1);
 });
+
+for (const spaced of [true, false]) for (const direction of ['i2e', 'e2i']) {
+ test(`retention navigation records the exact Hard result (${direction}, spaced=${spaced})`, () => {
+  const progress = normalizeProgress(null);
+  const initial = retentionDeck(cards, progress, null, 'deck', spaced, direction, { now, random: () => 0 });
+  const id = initial.deck.active[0];
+  const next = reviewRetention(progress, initial.state, 'deck', 'next', spaced, now, direction);
+  const hard = reviewRetention(progress, initial.state, 'deck', 'again', spaced, now, direction);
+  assert.deepEqual(next, hard);
+  const entry = getVocabProgressEntry(next.progress, id, direction);
+  assert.equal(entry.again, 1);
+  assert.equal(entry.wrong, 1);
+  assert.deepEqual(entry.confidenceHistory, [0]);
+  assert.equal(next.progress.gamification.totalReviews, 1);
+  assert.equal(next.deck.completed, 0);
+  assert.ok(next.deck.active.includes(id));
+  assert.deepEqual(next.state.passedAt, {});
+  assert.equal(getVocabProgressEntry(next.progress, id, direction === 'i2e' ? 'e2i' : 'i2e'), undefined);
+  if (spaced) assert.equal(entry.inRelearn, true);
+  assert.deepEqual(progress, normalizeProgress(null), 'review does not mutate the prior progress');
+ });
+}

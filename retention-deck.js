@@ -67,8 +67,10 @@ export function reviewRetention(progress, saved, key, action, spaced, now = Date
   const session = state.sessions[key];
   if (!session?.pending.length) return { state, progress, deck: session ? asDeck(session) : null };
   const id = session.pending.shift();
-  const nextProgress = action === 'next' ? progress : recordVocabReview(progress, id, action, spaced, now, typeof direction === 'function' ? direction(id) : direction);
-  if (action === 'know') { session.cleared = [...new Set([...session.cleared, id])]; state.passedAt[JSON.stringify([reviewIdentity(id, direction).direction, reviewIdentity(id, direction).id])] = now; }
+  // Vocabulary retention navigation is a negative review, just like Hard.
+  const rating = action === 'next' ? 'again' : action;
+  const nextProgress = recordVocabReview(progress, id, rating, spaced, now, typeof direction === 'function' ? direction(id) : direction);
+  if (rating === 'know') { session.cleared = [...new Set([...session.cleared, id])]; state.passedAt[JSON.stringify([reviewIdentity(id, direction).direction, reviewIdentity(id, direction).id])] = now; }
   else session.pending.push(id);
   return { state, progress: nextProgress, deck: asDeck(session) };
 }
