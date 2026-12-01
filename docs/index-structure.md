@@ -18,8 +18,8 @@ actually exists here.
   main.layout
     section.workspace
       .study-controls
+      #settings-panel (in-flow Advanced review settings)
       nav.tabs
-      #vocab-deck-wrap
       #focus-limit-wrap (Top 100 toggle for Struggling words)
       #vocab-section-wrap
       #deck-actions (Shuffle and vocabulary-only Pick new 20)
@@ -56,7 +56,12 @@ actually exists here.
 - `#shuffle-button`: Vocabulary/Morphology shuffle toggle.
 - `#morph-direction-button`: Morphology direction toggle; hidden outside that
   mode.
-- `#settings-panel`: theme, vocabulary options, and progress import/export.
+- `#settings-panel` follows `.study-controls` as a full-width disclosure, rather
+  than a floating menu. It contains Appearance, Review options, Progress tools,
+  and separately disclosed Reset actions. Theme, study font, and text size use
+  segmented buttons; retention and spacing use aligned switches. Preferences
+  persist locally. Font and text-size preferences apply to study text and the
+  smaller bottom review stats/list, while topic tiles retain uniform sizing.
 - `#vocab-toolbar`: vocabulary-only settings inside the settings disclosure.
 - `#spaced-toggle`: spaced vs full-deck review.
 - `#direction-toggle`: tap to cycle Indonesian→English, English→Indonesian, Random.
@@ -72,19 +77,20 @@ Four study modes, selected with buttons carrying `data-mode`:
 
 ### Vocabulary controls
 
-- `#vocab-deck-wrap` / `#vocab-deck`: switches among:
-  - normal lesson vocabulary;
-  - active personal **Struggling words**;
-  - **Completed focus words** archive.
+- Personal vocabulary is selected in `#focus-grid` inside Choose topics.
+  **Struggling words** and **Completed words** are independent, combinable
+  tiles. The former deck dropdown is removed.
 - `#vocab-section-wrap` / `#vocab-section`: lesson-vocabulary subsection
   filter (All words, Lesson words, Affix families, Formal reading, Everyday
-  recognition). It is hidden while a personal focus deck is selected.
+  recognition). It is hidden when only personal vocabulary topics are selected; in a mixed
+  selection it filters normal topics while retaining personal cards.
 
 Personal focus deck data lives in `content/vocab/custom-focus.js`; maintenance
 rules are in `docs/curriculum/custom-vocabulary.md`.
 
 `#focus-limit-wrap` contains `#focus-limit-toggle` and `#focus-limit-summary`.
-It appears only for Struggling words. Top 100 defaults on and persists locally;
+It appears whenever Struggling words is among the selected topics. Top 100
+defaults on and persists locally;
 turning it off reveals the full unresolved bank. The same selection feeds the
 cards, word list, Progress modal, and review panel. Retention sessions use
 separate scope keys for Top 100 and the full bank while sharing review history.
@@ -118,9 +124,9 @@ The panel is hidden in Morphology, Grammar, and Reading modes.
 
 ### `#word-list`
 
-Collapsible vocabulary browser. In lesson mode it groups words by selected
-Topik/section. In a personal focus deck it lists that deck directly and includes
-the focus source metadata.
+Collapsible vocabulary browser grouped by selected topic and vocabulary
+section. Personal groups include focus source metadata. The total uses the
+same deduplicated card bank as the study queue.
 
 ### `.study-resources`
 
@@ -140,6 +146,7 @@ Progress analytics live in the dedicated modal instead of this in-flow panel.
 - `#lesson-vocab-section` (lesson vocabulary focus)
 - `#select-all-topics`
 - `#clear-lessons`
+- `#focus-grid` (Struggling words and Completed words)
 - `#lesson-grid`
 - `#foundation-grid`
 - `#supplemental-grid`
@@ -148,15 +155,29 @@ Progress analytics live in the dedicated modal instead of this in-flow panel.
 
 `#supplemental-grid` is the dedicated **Supplemental practice** group. The two
 vocabulary-only lessons are defined in `content/supplemental-units.js`:
-**Set phrases** and **Days & numbers**. `app.js` still owns their selection
-state and click handlers by rendering them through the foundation-unit source;
-`supplemental-selector.js` moves those rendered tiles into the supplemental
-group and relabels their display text. Shared surface forms keep the canonical
+**Set phrases** and **Days & numbers**. `app.js` renders these directly into `#supplemental-grid` and owns their
+selection state and click handlers. The existing supplemental presentation
+module remains compatible with older installed shells. Shared surface forms keep the canonical
 card ID, and `itemsForMode()` suppresses duplicate IDs when the same card is
 selected through more than one lesson.
 
-The personal focus deck is intentionally not maintained from this dialog; it is
-selected from `#vocab-deck` and edited in the repository data module.
+`getSelectableUnits()` adds the two personal topics to normal course topics
+without treating them as new curriculum lessons. `buildFocusUnits()` resolves
+shared forms against the canonical course/supplemental IDs. `selectionVocabulary()`
+combines selected topics and suppresses duplicate card IDs, retaining personal
+focus notes for shared cards. Topic filters apply to normal lessons; personal
+cards retain curated membership. Selecting both personal topics gives 105 words
+with Top 100 on, or 120 with it off.
+
+Legacy active/completed dropdown preferences migrate once to the matching topic.
+Later topic combinations persist under the existing selection key. SRS records
+and the shared retention pass history keep their existing card identities;
+retention batches resume independently per topic combination. Personal topics
+provide vocabulary only and add no morphology, quiz, or reading exercises.
+
+All selector groups share the same responsive grid and 160px tile height. Titles
+are limited to two visible lines and sample words to one, with full titles and
+expandable word lists available. Opening a word list does not resize the tile.
 
 ## Progress dialog
 
@@ -269,3 +290,18 @@ includes this layout update.
 Vocabulary retention navigation (cache v36): **Again →** records one Hard
 review, affects confidence/history and normal scheduling exactly as Hard, and
 keeps the card in the batch. This replaces the former neutral Pass behavior.
+
+## Settings and review typography (v38)
+
+Appearance uses `[data-theme-mode]`, `button[data-study-font]`, and
+`button[data-text-size]` controls. `#theme-select` is removed. Values persist
+under the original theme key and new `indonesian-study-font-v1` /
+`indonesian-study-text-size-v1` keys. Medium is the existing text scale; Large
+and X-Large increase study text by 12% and 25%. The review summary defaults to
+14px, and reviewed vocabulary to 15px, with the chosen scale applied. Metadata
+stays at 11px. `#retention-toggle` and `#spaced-toggle` preserve their IDs and
+`aria-pressed` state for review-panel compatibility, and also expose switch
+`aria-checked` state. Spacing now persists under `indonesian-study-spaced-v1`.
+Progress export/import remains visible within Settings, and reset remains
+separately disclosed with its existing confirmation. No review grading or
+backup schema changes are required.

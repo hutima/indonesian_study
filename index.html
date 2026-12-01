@@ -23,29 +23,30 @@
         <button type="button" id="direction-toggle" class="shuffle-trigger" aria-pressed="false">Indonesian → English</button>
         <button type="button" id="morph-direction-button" class="shuffle-trigger" aria-pressed="false" hidden>Mode: Explain affixes</button>
         <button type="button" id="open-progress" class="shuffle-trigger progress-trigger" aria-haspopup="dialog" aria-controls="progress-dialog">Progress</button>
-        <details id="settings-panel" class="settings-panel"><summary>Settings</summary>
-          <div class="settings-content">
-            <label class="theme-label" for="theme-select">Theme</label><select id="theme-select" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
-            <div id="vocab-toolbar" class="vocab-toolbar" aria-label="Vocabulary review settings">
-              <button type="button" id="retention-toggle" aria-pressed="false" title="Review up to 20 eligible words. Hard and Uncertain repeat until Easy. Progress resumes within the day; batches refresh at 5 AM local time.">Retention · 20 cards: Off</button>
-              <button type="button" id="spaced-toggle" aria-pressed="true">Spaced review: On</button>
-            </div>
-            <details class="data-tools"><summary>Your progress</summary>
-              <p>Progress stays in this browser. Export a backup before clearing browser data.</p>
-              <button id="export-button" type="button">Export JSON</button>
-              <label class="import-label" for="import-file">Import JSON</label><input id="import-file" type="file" accept="application/json,.json">
-              <button id="reset-button" type="button" class="quiet">Reset progress</button>
-            </details>
-          </div>
-        </details>
       </div>
+      <details id="settings-panel" class="settings-panel utility-section"><summary>Advanced review settings</summary>
+        <div class="settings-content">
+          <section class="display-prefs" aria-label="Display preferences">
+            <h3>Appearance</h3>
+            <div class="display-prefs-row"><span>Theme</span><div class="segmented-control" role="group" aria-label="Color theme"><button type="button" data-theme-mode="system">System</button><button type="button" data-theme-mode="dark">Dark</button><button type="button" data-theme-mode="light">Light</button></div></div>
+            <div class="display-prefs-row"><span>Font</span><div class="segmented-control" role="group" aria-label="Study font"><button type="button" data-study-font="serif">Serif</button><button type="button" data-study-font="sans">Sans</button></div></div>
+            <div class="display-prefs-row"><span>Text size</span><div class="segmented-control" role="group" aria-label="Study text size"><button type="button" data-text-size="medium">Medium</button><button type="button" data-text-size="large">Large</button><button type="button" data-text-size="x-large">X-Large</button></div></div>
+          </section>
+          <section id="vocab-toolbar" class="vocab-toolbar" aria-label="Vocabulary review settings">
+            <h3>Review options</h3>
+            <div class="setting-row"><button type="button" id="retention-toggle" class="toggle-label" role="switch" aria-checked="false" aria-pressed="false" aria-describedby="retention-help"><span class="toggle-switch" aria-hidden="true"></span><span>Retention · 20 cards</span></button><p id="retention-help">Practice random batches. Easy-cleared cards rest for five days; Hard and Uncertain repeat.</p></div>
+            <div class="setting-row"><button type="button" id="spaced-toggle" class="toggle-label" role="switch" aria-checked="true" aria-pressed="true" aria-describedby="spaced-help"><span class="toggle-switch" aria-hidden="true"></span><span>Spaced review</span></button><p id="spaced-help">Review cards when due. Turn off to practice the full selection.</p></div>
+          </section>
+          <section class="data-tools" aria-label="Progress tools"><h3>Progress tools</h3><p>Progress stays in this browser. Export a backup before clearing browser data.</p><div class="progress-tools-actions"><button id="export-button" type="button">Export JSON</button><label class="import-label" for="import-file">Import JSON</label><input id="import-file" type="file" accept="application/json,.json"></div></section>
+          <details class="reset-tools"><summary>Reset actions</summary><p>Clear study progress and review history in this browser. Display preferences are kept.</p><button id="reset-button" type="button" class="quiet">Reset progress</button></details>
+        </div>
+      </details>
       <nav class="tabs" aria-label="Study mode">
         <button type="button" data-mode="vocabulary" aria-current="page">Vocabulary</button>
         <button type="button" data-mode="morphology">Morphology</button>
         <button type="button" data-mode="grammar">Grammar</button>
         <button type="button" data-mode="reading">Reading</button>
       </nav>
-      <div id="vocab-deck-wrap" class="vocab-section-wrap"><label for="vocab-deck">Vocabulary deck</label><select id="vocab-deck" aria-label="Vocabulary deck"></select></div>
       <div id="focus-limit-wrap" class="vocab-section-wrap" hidden><button id="focus-limit-toggle" type="button" class="shuffle-trigger" aria-pressed="true" title="Prioritize common-use words and limit to 100 per direction. Turn off to include every struggling word.">Top 100: On</button><span id="focus-limit-summary" class="selection-summary" aria-live="polite"></span></div>
       <div id="vocab-section-wrap" class="vocab-section-wrap"><label for="vocab-section">Vocabulary section</label><select id="vocab-section" aria-label="Vocabulary section"></select></div>
       <div id="deck-actions" class="deck-actions" role="group" aria-label="Deck controls">
@@ -62,10 +63,10 @@
   </main>
   <footer>Curated exercises · Works offline after the first complete load · No account or tracking</footer>
   <dialog id="lesson-dialog" class="lesson-dialog" aria-labelledby="lesson-dialog-title">
-    <div class="dialog-header"><div><h2 id="lesson-dialog-title">Choose topics</h2><p>Yang Tersirat dan Yang Tersurat · Select one or several lessons.</p></div><button id="close-lessons" type="button" aria-label="Close topic selection">✕</button></div>
+    <div class="dialog-header"><div><h2 id="lesson-dialog-title">Choose topics</h2><p>Yang Tersirat dan Yang Tersurat · Select one or several topics, including personal vocabulary.</p></div><button id="close-lessons" type="button" aria-label="Close topic selection">✕</button></div>
     <div class="lesson-vocab-control"><label for="lesson-vocab-section">Vocabulary focus</label><select id="lesson-vocab-section" aria-label="Vocabulary focus in Choose topics"></select><p>Each Topik includes 35 additional PBWL words. Choose a focus here, then select topics to study.</p></div>
     <div class="selector-actions"><button id="select-all-topics" type="button">Select all Topik</button><button id="clear-lessons" type="button">Clear</button></div>
-    <div class="dialog-scroll"><div id="lesson-grid" class="lesson-grid" role="group" aria-label="Textbook lessons"></div>
+    <div class="dialog-scroll"><section class="personal-selector" aria-label="Personal vocabulary"><h3>Personal vocabulary</h3><div id="focus-grid" class="lesson-grid" role="group" aria-label="Personal vocabulary topics"></div></section><h3 class="selector-group-title">Textbook topics</h3><div id="lesson-grid" class="lesson-grid" role="group" aria-label="Textbook lessons"></div>
       <details class="foundation-selector"><summary>Foundation practice</summary><div id="foundation-grid" class="lesson-grid" role="group" aria-label="Foundation lessons"></div></details>
       <details class="foundation-selector"><summary>Supplemental practice</summary><div id="supplemental-grid" class="lesson-grid" role="group" aria-label="Supplemental lessons"></div></details>
     </div>

@@ -10,10 +10,11 @@ for the normal lesson/PBWL vocabulary sets.
 - `ACTIVE_STRUGGLE_WORDS`: the current rotation of words worth extra attention.
 - `COMPLETED_STRUGGLE_WORDS`: retired personal-only words kept for optional
   review after they leave the active rotation.
-- The UI exposes both as Vocabulary decks. Normal lesson vocabulary remains a
-  separate deck.
+- The topic selector exposes both as independent personal vocabulary tiles.
+  Either or both can be combined with normal lesson topics.
 
-The **Top 100** toggle defaults on for Struggling Words and persists locally.
+The **Top 100** toggle defaults on whenever the Struggling words topic is
+selected and persists locally.
 It selects up to 100 words before direction expansion: at most 100 Indonesian →
 English and 100 English → Indonesian cards (200 directional cards in Random).
 Turn it off to study the full unresolved bank, including less common words.
@@ -173,3 +174,15 @@ example or contrast. Existing canonical
 lesson identities are reused; no progress migration is needed. No private
 progress export is included in the repository. Service-worker cache version 37
 makes the content update discoverable by installed copies.
+
+## Topic selection (v38)
+
+`buildFocusUnits()` exposes Struggling words and Completed words under stable
+topic IDs (`id-focus-struggling`, `id-focus-completed`). These topic IDs are
+selection containers, not new card IDs. Normal course topics and personal
+vocabulary can be selected together. The old deck dropdown is removed, and its
+last active/completed preference migrates once to the matching personal topic.
+All overlaps still resolve to the same canonical vocabulary ID and are queued
+only once per direction. The Top 100 cap affects only the Struggling membership;
+it does not truncate Completed or other selected topics. Turning the cap off
+restores the full unresolved bank.

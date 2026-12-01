@@ -1,4 +1,38 @@
+import { FOCUS_TOPIC_IDS } from './content/vocab/custom-focus.js';
+import { filterVocabSection } from './vocab-sections.js';
+
 export const SELECTION_KEY = 'indonesian-study-lessons-v1';
+
+export function loadLessonSelection(storage, units, fallback = []) {
+  let saved;
+  try { saved = JSON.parse(storage.getItem(SELECTION_KEY) || 'null'); } catch { saved = null; }
+  const legacyDeck = storage.getItem('indonesian-study-vocab-deck-v1');
+  const migrated = Object.hasOwn(FOCUS_TOPIC_IDS, legacyDeck) ? FOCUS_TOPIC_IDS[legacyDeck] : null;
+  const ids = normalizeLessonIds(migrated ? [migrated] : saved, units, fallback);
+  if (legacyDeck != null) {
+    storage.setItem(SELECTION_KEY, JSON.stringify(ids));
+    storage.removeItem('indonesian-study-vocab-deck-v1');
+  }
+  return ids;
+}
+
+export function topicLabel(unit) {
+  return unit.focusDeck ? 'Personal vocabulary' : unit.supplemental ? 'Supplemental'
+    : unit.bookTopic ? `Topik ${unit.bookTopic}` : `Foundation ${unit.level}`;
+}
+
+export function selectionVocabulary(units, ids, section = 'all') {
+  const byId = new Map();
+  for (const unit of selectedUnits(units, ids)) {
+    // Personal decks keep their curated membership when a lesson filter is set.
+    const cards = unit.focusDeck ? unit.vocabulary : filterVocabSection(unit.vocabulary, section);
+    for (const card of cards) {
+      if (!byId.has(card.id)) byId.set(card.id, card);
+      else if (card.focusSource) byId.set(card.id, { ...byId.get(card.id), focusSource: card.focusSource, focusNote: card.focusNote });
+    }
+  }
+  return [...byId.values()];
+}
 
 export function normalizeLessonIds(ids, units, fallback = []) {
   const allowed = new Set(units.map(unit => unit.id));

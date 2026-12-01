@@ -21,6 +21,7 @@ import { topik15 } from './textbook/topik15.js';
 import { PBWL_SUPPLEMENTS } from './vocab/pbwl-supplement.js';
 import { EXPANDED_VOCABULARY } from './vocab/expanded.js';
 import { buildSupplementalUnits } from './supplemental-units.js';
+import { buildFocusUnits } from './vocab/custom-focus.js';
 
 export const CORE_FOUNDATION_UNITS = [unit01, unit02, unit03, unit04, unit05];
 const textbook = [topik01, topik02, topik03, topik04, topik05, topik06, topik07, topik08, topik09, topik10, topik11, topik12, topik13, topik14, topik15];
@@ -32,7 +33,8 @@ export const SUPPLEMENTAL_UNITS = buildSupplementalUnits(CORE_UNITS);
 // into the dedicated Supplemental practice group without duplicating state.
 export const FOUNDATION_UNITS = [...CORE_FOUNDATION_UNITS, ...SUPPLEMENTAL_UNITS];
 export const UNITS = [...CORE_UNITS, ...SUPPLEMENTAL_UNITS];
-export const SELECTABLE_UNITS = UNITS;
+export const getSelectableUnits = (options = {}) => [...UNITS, ...buildFocusUnits(UNITS, options)];
+export const SELECTABLE_UNITS = getSelectableUnits();
 export const UNIT_URLS = [
   './content/vocab/pbwl-supplement.js',
   './content/vocab/expanded.js',
