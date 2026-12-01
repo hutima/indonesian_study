@@ -13,6 +13,7 @@ import { selectMorphologyFamilies, familyQuestions } from './content/morphology-
 import { resolveCustomVocabulary, customVocabularyCounts } from './content/vocab/custom-focus.js';
 
 const panel = document.querySelector('#study-panel');
+const deckActions = document.querySelector('#deck-actions');
 const lessonGrid = document.querySelector('#lesson-grid');
 const foundationGrid = document.querySelector('#foundation-grid');
 const lessonDialog = document.querySelector('#lesson-dialog');
@@ -747,7 +748,8 @@ function render() {
   panel.replaceChildren();
   retentionButton.setAttribute('aria-pressed', String(retention));
   retentionButton.textContent = `Retention · 20 cards: ${retention ? 'On' : 'Off'}`;
-  newBatchButton.hidden = !retention;
+  newBatchButton.hidden = mode !== 'vocabulary' || !retention;
+  deckActions.hidden = mode !== 'vocabulary' && mode !== 'morphology';
   toolbar.hidden = mode !== 'vocabulary';
   directionButton.hidden = mode !== 'vocabulary';
   directionButton.removeAttribute('aria-pressed');

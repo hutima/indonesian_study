@@ -20,7 +20,6 @@
       <div class="study-controls">
         <button id="open-lessons" class="selector-trigger" type="button" aria-haspopup="dialog" aria-controls="lesson-dialog">Choose topics</button>
         <span id="selection-summary" class="selection-summary" aria-live="polite"></span>
-        <button type="button" id="shuffle-button" class="shuffle-trigger" aria-pressed="false">Shuffle: Off</button>
         <button type="button" id="direction-toggle" class="shuffle-trigger" aria-pressed="false">Indonesian → English</button>
         <button type="button" id="morph-direction-button" class="shuffle-trigger" aria-pressed="false" hidden>Mode: Explain affixes</button>
         <button type="button" id="open-progress" class="shuffle-trigger progress-trigger" aria-haspopup="dialog" aria-controls="progress-dialog">Progress</button>
@@ -29,7 +28,6 @@
             <label class="theme-label" for="theme-select">Theme</label><select id="theme-select" aria-label="Color theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
             <div id="vocab-toolbar" class="vocab-toolbar" aria-label="Vocabulary review settings">
               <button type="button" id="retention-toggle" aria-pressed="false" title="Review up to 20 eligible words. Hard and Uncertain repeat until Easy. Progress resumes within the day; batches refresh at 5 AM local time.">Retention · 20 cards: Off</button>
-              <button type="button" id="new-retention-batch" hidden>↻ Pick new 20</button>
               <button type="button" id="spaced-toggle" aria-pressed="true">Spaced review: On</button>
             </div>
             <details class="data-tools"><summary>Your progress</summary>
@@ -49,6 +47,10 @@
       </nav>
       <div id="vocab-deck-wrap" class="vocab-section-wrap"><label for="vocab-deck">Vocabulary deck</label><select id="vocab-deck" aria-label="Vocabulary deck"></select></div>
       <div id="vocab-section-wrap" class="vocab-section-wrap"><label for="vocab-section">Vocabulary section</label><select id="vocab-section" aria-label="Vocabulary section"></select></div>
+      <div id="deck-actions" class="deck-actions" role="group" aria-label="Deck controls">
+        <button type="button" id="shuffle-button" class="shuffle-trigger" aria-pressed="false">Shuffle: Off</button>
+        <button type="button" id="new-retention-batch" class="shuffle-trigger" hidden>↻ Pick new 20</button>
+      </div>
       <div id="study-panel" class="study-panel" aria-live="polite"></div>
       <details id="word-list" class="word-list"><summary>Vocabulary list</summary><div id="word-list-content"></div></details>
       <details class="study-resources"><summary>Lesson notes</summary>
