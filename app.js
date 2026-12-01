@@ -612,6 +612,8 @@ function renderVocab() {
     panel.append(node('p', 'empty', message)); return;
   }
   if (!deck || retention && retentionState.day !== retentionDayKey()) startVocabDeck();
+  // Let the review panel show this live batch without simulating SRS moves.
+  panel.dataset.retentionActiveIds = JSON.stringify(retention ? deck.active : null);
   const headLabel = vocabDeckMode === 'active' ? 'VOCABULARY · STRUGGLING WORDS' : vocabDeckMode === 'completed' ? 'VOCABULARY · COMPLETED FOCUS' : 'VOCABULARY · FLIP CARDS';
   head(retention ? 'VOCABULARY · RETENTION · 20 CARDS' : headLabel, `${deck.completed} of ${deck.total} completed`);
   if (retention && !deck.active.length) {
