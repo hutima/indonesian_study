@@ -20,6 +20,7 @@ actually exists here.
       .study-controls
       nav.tabs
       #vocab-deck-wrap
+      #focus-limit-wrap (Top 100 toggle for Struggling words)
       #vocab-section-wrap
       #deck-actions (Shuffle and vocabulary-only Pick new 20)
       #study-panel
@@ -81,6 +82,12 @@ Four study modes, selected with buttons carrying `data-mode`:
 
 Personal focus deck data lives in `content/vocab/custom-focus.js`; maintenance
 rules are in `docs/curriculum/custom-vocabulary.md`.
+
+`#focus-limit-wrap` contains `#focus-limit-toggle` and `#focus-limit-summary`.
+It appears only for Struggling words. Top 100 defaults on and persists locally;
+turning it off reveals the full unresolved bank. The same selection feeds the
+cards, word list, Progress modal, and review panel. Retention sessions use
+separate scope keys for Top 100 and the full bank while sharing review history.
 
 ### `#study-panel`
 
