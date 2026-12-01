@@ -13,8 +13,9 @@ for the normal lesson/PBWL vocabulary sets.
 - The topic selector exposes both as independent personal vocabulary tiles.
   Either or both can be combined with normal lesson topics.
 
-The **Top 100** toggle defaults on whenever the Struggling words topic is
-selected and persists locally.
+The optional **Limit struggling words to Top 100** switch lives in
+Advanced review settings → Review options. It defaults on and persists locally.
+It can be changed before or after selecting the Struggling words topic.
 It selects up to 100 words before direction expansion: at most 100 Indonesian →
 English and 100 English → Indonesian cards (200 directional cards in Random).
 Turn it off to study the full unresolved bank, including less common words.
