@@ -54,7 +54,7 @@ function resetLiveSession() {
 }
 
 function ensureLiveSession(cards, state, now, direction, spaced) {
-  if (!spaced) {
+  if (!spaced || document.querySelector('#retention-toggle')?.getAttribute('aria-pressed') === 'true') {
     resetLiveSession();
     return null;
   }
@@ -176,7 +176,14 @@ function renderReviewPanel() {
   const session = ensureLiveSession(cards, state, now, direction, spaced);
   const sessionIds = session ? new Set([...session.active, ...session.middle]) : null;
   const scheduledDue = dueVocab(cards, state, now, direction).length;
-  const inDeck = session ? session.active.length : scheduledDue;
+  let retentionIds = null;
+  if (document.querySelector('#retention-toggle')?.getAttribute('aria-pressed') === 'true') {
+    try {
+      const ids = JSON.parse(document.querySelector('#study-panel')?.dataset.retentionActiveIds || 'null');
+      if (Array.isArray(ids)) retentionIds = new Set(ids);
+    } catch { /* The normal scheduled count is a safe fallback. */ }
+  }
+  const inDeck = retentionIds ? retentionIds.size : session ? session.active.length : scheduledDue;
   const dueNow = session ? sessionIds.size : scheduledDue;
   const dueLater = Math.max(cards.length - dueNow, 0);
   const dueCounts = dueBuckets(cards, state, now, direction, sessionIds);
@@ -294,7 +301,7 @@ if (typeof document !== 'undefined' && typeof localStorage !== 'undefined') {
   }, true);
 
   document.addEventListener('click', event => {
-    if (event.target.closest('#study-panel, .tabs, #direction-toggle, #spaced-toggle, #shuffle-button, #open-lessons, #done-lessons, #lesson-dialog')) scheduleRender();
+    if (event.target.closest('#study-panel, .tabs, #direction-toggle, #spaced-toggle, #retention-toggle, #new-retention-batch, #shuffle-button, #open-lessons, #done-lessons, #lesson-dialog')) scheduleRender();
   });
   document.addEventListener('change', event => {
     if (event.target.matches('#vocab-deck, #vocab-section, #lesson-vocab-section, #import-file')) {
