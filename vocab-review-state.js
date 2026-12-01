@@ -4,8 +4,9 @@ const SRS_DAY_MS = 22 * 60 * 60 * 1000;
 const SRS_FULL_DAY_MS = 24 * 60 * 60 * 1000;
 const SORT_MODES = new Set(['lastSeen', 'alphabetical', 'confidence']);
 
-function directionKey(direction) {
-  return direction === 'e2i' ? 'e2i' : 'i2e';
+function directionKey(direction, id) {
+  const value = typeof direction === 'function' ? direction(id) : direction;
+  return value === 'e2i' ? 'e2i' : 'i2e';
 }
 
 function cloneState(state) {
@@ -20,12 +21,12 @@ function cloneState(state) {
 }
 
 function getEntry(state, id, direction) {
-  const dir = directionKey(direction);
+  const dir = directionKey(direction, id);
   return state?.vocabDirections?.[dir]?.[id] || (dir === 'i2e' ? state?.items?.[id] : undefined);
 }
 
 function copyEntryIntoDirection(state, id, direction) {
-  const dir = directionKey(direction);
+  const dir = directionKey(direction, id);
   const prior = getEntry(state, id, dir);
   if (!prior || typeof prior !== 'object') return null;
   const copy = { ...prior };

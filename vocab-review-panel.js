@@ -1,3 +1,4 @@
+import { normalizeAssignments, cardDirection } from './vocab-direction.js';
 import { UNITS, TEXTBOOK_UNITS } from './content/manifest.js';
 import { loadProgress, saveProgress, dueVocab, getCardStats } from './progress.js';
 import { dueBuckets } from './vocab-charts.js';
@@ -18,7 +19,12 @@ let liveSessionHistory = [];
 let liveSessionKey = '';
 
 function currentDirection() {
-  return localStorage.getItem(VOCAB_DIRECTION_KEY) === 'e2i' ? 'e2i' : 'i2e';
+  const mode = localStorage.getItem(VOCAB_DIRECTION_KEY);
+  if (mode !== 'random') return mode === 'e2i' ? 'e2i' : 'i2e';
+  let assignments;
+  try { assignments = normalizeAssignments(JSON.parse(localStorage.getItem('indonesian-study-random-directions-v1'))); }
+  catch { assignments = {}; }
+  return id => cardDirection('random', id, assignments);
 }
 
 function currentCards() {
@@ -73,7 +79,7 @@ function currentStudyCardId(cards, direction) {
   const front = flashcard.querySelector('.face-front .card-word')?.textContent?.trim() || '';
   const back = flashcard.querySelector('.face-back .card-word')?.textContent?.trim() || '';
   if (!front && !back) return null;
-  const card = cards.find(candidate => direction === 'e2i'
+  const card = cards.find(candidate => (typeof direction === 'function' ? direction(candidate.id) : direction) === 'e2i'
     ? String(candidate.meaning || '').trim() === front && String(candidate.form || '').trim() === back
     : String(candidate.form || '').trim() === front && String(candidate.meaning || '').trim() === back);
   return card?.id || null;
@@ -249,8 +255,9 @@ function renderReviewPanel() {
     const row = make('div', 'duff-review-item');
     const left = make('span', 'duff-review-left');
     const right = make('span', 'duff-review-right');
-    const prompt = direction === 'e2i' ? card.meaning : card.form;
-    const answer = direction === 'e2i' ? card.form : card.meaning;
+    const reversed = (typeof direction === 'function' ? direction(card.id) : direction) === 'e2i';
+    const prompt = reversed ? card.meaning : card.form;
+    const answer = reversed ? card.form : card.meaning;
     const dueText = sessionIds?.has(card.id) ? 'due now' : formatDue(cardStats.dueAt, now);
     left.append(make('span', 'duff-review-primary', prompt));
     left.append(make('span', 'duff-review-meta', `${spaced ? dueText + ' · ' : ''}seen ×${cardStats.seen} · ${confidence}`));

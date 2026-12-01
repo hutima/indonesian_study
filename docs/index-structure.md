@@ -57,7 +57,7 @@ actually exists here.
 - `#settings-panel`: theme, vocabulary options, and progress import/export.
 - `#vocab-toolbar`: vocabulary-only settings inside the settings disclosure.
 - `#spaced-toggle`: spaced vs full-deck review.
-- `#direction-toggle`: Indonesian→English vs English→Indonesian.
+- `#direction-toggle`: tap to cycle Indonesian→English, English→Indonesian, Random.
 
 ### `nav.tabs`
 
@@ -243,3 +243,7 @@ snapshot of a particular formatting pass.
 `retention-toggle` in `vocab-toolbar` enables 20-card vocabulary batches (default off). `new-retention-batch` picks a fresh eligible batch, including mid-session. Batches and cleared cards persist per selection, deck, section, direction, and spacing setting, resetting at 5 AM local time. The existing review scheduler grades cards; Pass is neutral. The new `retention-deck.js` module is precached for offline use.
 
 Retention passes now rest for five elapsed days across selections within each direction. Eligibility ignores normal active/due status; new batches are uniformly random from the remaining words. Daily refresh preserves this history.
+
+## Random vocabulary direction
+
+`direction-toggle` cycles through Indonesian → English, English → Indonesian, and Random. Random assigns a direction once per word; the assignment persists through flips, retries, Undo, and reloads. Grading, scheduling, review rows, and retention’s five-day exclusion use the direction shown. `vocab-direction.js` supplies mode cycling and saved-assignment validation and is part of the offline shell.
