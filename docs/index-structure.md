@@ -241,7 +241,7 @@ snapshot of a particular formatting pass.
 
 ## Retention (v28)
 
-`retention-toggle` in `vocab-toolbar` enables 20-card vocabulary batches (default off). `new-retention-batch` picks a fresh eligible batch, including mid-session. Batches and cleared cards persist per selection, deck, section, direction, and spacing setting, resetting at 5 AM local time. The existing review scheduler grades cards; Pass is neutral. The new `retention-deck.js` module is precached for offline use.
+`retention-toggle` in `vocab-toolbar` enables 20-card vocabulary batches (default off). `new-retention-batch` picks a fresh eligible batch, including mid-session. Batches and cleared cards persist per selection, deck, section, direction, and spacing setting, resetting at 5 AM local time. The existing review scheduler grades cards; Again records Hard and repeats the card, with spacing either on or off. The new `retention-deck.js` module is precached for offline use.
 
 Retention passes now rest for five elapsed days across selections within each direction. Eligibility ignores normal active/due status; new batches are uniformly random from the remaining words. Daily refresh preserves this history.
 
@@ -258,3 +258,7 @@ above `#study-panel`. The row is visible in vocabulary and morphology; Pick new
 Navigation and rating buttons remain inside the panel below the card. The
 existing IDs, click handlers, and shuffle preference are retained. Cache v35
 includes this layout update.
+
+Vocabulary retention navigation (cache v36): **Again →** records one Hard
+review, affects confidence/history and normal scheduling exactly as Hard, and
+keeps the card in the batch. This replaces the former neutral Pass behavior.

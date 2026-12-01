@@ -551,7 +551,7 @@ function undoVocab() {
 function reviewNavigation() {
   const nav = node('div', 'actions review-nav');
   if (reviewHistory.length) nav.append(button('↶ Undo', 'secondary', undoVocab));
-  if (deck.active.length) nav.append(button(retention ? 'Pass →' : spaced ? 'Again →' : 'Next →', 'secondary', () => markVocab('next')));
+  if (deck.active.length) nav.append(button(retention || spaced ? 'Again →' : 'Next →', 'secondary', () => markVocab('next')));
   if (!spaced && !retention) nav.append(button('↻ Reset', 'secondary', () => { startVocabDeck(); render(); }));
   return nav;
 }
@@ -672,7 +672,7 @@ function renderVocab() {
     actions.append(button(`${label}  ${hint}`, style, () => markVocab(rating)));
   }
   panel.append(actions);
-  panel.append(node('p', 'review-hint', retention ? 'Hard and Uncertain repeat in this batch · Easy clears the card · Pass does not score · Pick new 20 anytime' : spaced ? 'Hard requeues · Uncertain: 2 hr · Easy: from 22 hr · Again → rates Hard' : 'Hard and Uncertain return later · Easy clears the card · Next → does not score'));
+  panel.append(node('p', 'review-hint', retention ? 'Hard and Uncertain repeat in this batch · Easy clears the card · Again → records Hard · Pick new 20 anytime' : spaced ? 'Hard requeues · Uncertain: 2 hr · Easy: from 22 hr · Again → rates Hard' : 'Hard and Uncertain return later · Easy clears the card · Next → does not score'));
 }
 
 function choices(question, progressId, next) {
