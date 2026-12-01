@@ -1,3 +1,5 @@
+import { reviewIdentity } from './vocab-review-identity.js';
+import { getVocabProgressEntry } from './progress.js';
 import { reviewVocab } from './vocab-deck.js';
 
 const SRS_DAY_MS = 22 * 60 * 60 * 1000;
@@ -5,8 +7,7 @@ const SRS_FULL_DAY_MS = 24 * 60 * 60 * 1000;
 const SORT_MODES = new Set(['lastSeen', 'alphabetical', 'confidence']);
 
 function directionKey(direction, id) {
-  const value = typeof direction === 'function' ? direction(id) : direction;
-  return value === 'e2i' ? 'e2i' : 'i2e';
+  return reviewIdentity(id, direction).direction;
 }
 
 function cloneState(state) {
@@ -21,8 +22,7 @@ function cloneState(state) {
 }
 
 function getEntry(state, id, direction) {
-  const dir = directionKey(direction, id);
-  return state?.vocabDirections?.[dir]?.[id] || (dir === 'i2e' ? state?.items?.[id] : undefined);
+  return getVocabProgressEntry(state, id, direction);
 }
 
 function copyEntryIntoDirection(state, id, direction) {
@@ -31,7 +31,7 @@ function copyEntryIntoDirection(state, id, direction) {
   if (!prior || typeof prior !== 'object') return null;
   const copy = { ...prior };
   if (Array.isArray(prior.confidenceHistory)) copy.confidenceHistory = [...prior.confidenceHistory];
-  state.vocabDirections[dir][id] = copy;
+  state.vocabDirections[dir][reviewIdentity(id, direction).id] = copy;
   return copy;
 }
 
