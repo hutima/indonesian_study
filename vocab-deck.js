@@ -41,6 +41,6 @@ export function nextVocabRound(deck, shuffle = false, random = Math.random) {
 export function reviewVocab(deck, progress, action, spaced, now = Date.now(), direction = 'i2e') {
   if (!deck.active.length) return { deck, progress };
   const rating = action === 'next' && spaced ? 'again' : action;
-  const nextProgress = rating === 'next' ? progress : recordVocabReview(progress, deck.active[0], rating, spaced, now, direction);
+  const nextProgress = rating === 'next' ? progress : recordVocabReview(progress, deck.active[0], rating, spaced, now, typeof direction === 'function' ? direction(deck.active[0]) : direction);
   return { deck: markDeck(deck, rating, spaced), progress: nextProgress };
 }

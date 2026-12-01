@@ -1,3 +1,4 @@
+import { normalizeDirectionMode, nextDirectionMode, cardDirection, normalizeAssignments } from './vocab-direction.js';
 import { retentionDayKey, normalizeRetention, retentionDeck, reviewRetention } from './retention-deck.js';
 import { UNITS, FOUNDATION_UNITS, TEXTBOOK_UNITS, UNIT_URLS } from './content/manifest.js';
 import { loadProgress, normalizeProgress, saveProgress, recordAnswer, dueVocab, getGamificationSummary, getCardStats, getVocabProgressEntry, getAchievements, syncGamificationCelebrations, STUDY_LEVELS } from './progress.js';
@@ -53,7 +54,13 @@ let chosen = null;
 let translationShown = false;
 let spaced = true;
 const VOCAB_DIRECTION_KEY = 'indonesian-study-vocab-direction-v1';
-let reverse = localStorage.getItem(VOCAB_DIRECTION_KEY) === 'e2i';
+let directionMode = normalizeDirectionMode(localStorage.getItem(VOCAB_DIRECTION_KEY));
+const RANDOM_DIRECTIONS_KEY = 'indonesian-study-random-directions-v1';
+let randomDirections;
+try { randomDirections = normalizeAssignments(JSON.parse(localStorage.getItem(RANDOM_DIRECTIONS_KEY))); }
+catch { randomDirections = {}; }
+const directionForCard = id => cardDirection(directionMode, id, randomDirections);
+const deckDirection = () => directionMode === 'random' ? directionForCard : directionMode;
 const MORPH_DIRECTION_KEY = 'indonesian-study-morph-direction-v1';
 let morphReverse = localStorage.getItem(MORPH_DIRECTION_KEY) === 'select';
 const SHUFFLE_KEY = 'indonesian-study-shuffle-v1';
@@ -62,7 +69,7 @@ const VOCAB_SECTION_KEY = 'indonesian-study-vocab-section-v1';
 let vocabSection = VOCAB_SECTIONS.some(([key]) => key === localStorage.getItem(VOCAB_SECTION_KEY)) ? localStorage.getItem(VOCAB_SECTION_KEY) : 'all';
 const VOCAB_DECK_KEY = 'indonesian-study-vocab-deck-v1';
 let vocabDeckMode = ['lesson', 'active', 'completed'].includes(localStorage.getItem(VOCAB_DECK_KEY)) ? localStorage.getItem(VOCAB_DECK_KEY) : 'lesson';
-const currentVocabDirection = () => reverse ? 'e2i' : 'i2e';
+const currentVocabDirection = () => directionForCard(deck?.active[0]);
 const RETENTION_KEY = 'indonesian-study-retention-v1';
 const RETENTION_MODE_KEY = 'indonesian-study-retention-mode-v1';
 let retention = localStorage.getItem(RETENTION_MODE_KEY) === 'true';
@@ -71,7 +78,7 @@ try { retentionState = normalizeRetention(JSON.parse(localStorage.getItem(RETENT
 catch { retentionState = normalizeRetention(null); }
 const retentionButton = document.querySelector('#retention-toggle');
 const newBatchButton = document.querySelector('#new-retention-batch');
-const retentionScope = () => JSON.stringify([vocabDeckMode, [...lessonIds].sort(), vocabSection, currentVocabDirection(), spaced]);
+const retentionScope = () => JSON.stringify([vocabDeckMode, [...lessonIds].sort(), vocabSection, directionMode, spaced]);
 function saveRetention() { localStorage.setItem(RETENTION_KEY, JSON.stringify(retentionState)); }
 function pickRetentionBatch() { startVocabDeck(true); render(); }
 let deck;
@@ -264,13 +271,13 @@ function renderProgress() {
   renderTitleLadder(game);
 
   const cards = poolVocab();
-  const direction = currentVocabDirection();
+  const direction = deckDirection();
   const reviewed = cards.filter(card => getVocabProgressEntry(progress, card.id, direction));
   const due = dueVocab(cards, progress, Date.now(), direction).length;
   const deckLabel = vocabDeckMode === 'active' ? 'Struggling words'
     : vocabDeckMode === 'completed' ? 'Completed focus words'
     : 'Lesson vocabulary';
-  const directionLabel = direction === 'e2i' ? 'English → Indonesian' : 'Indonesian → English';
+  const directionLabel = directionMode === 'random' ? 'Random' : directionMode === 'e2i' ? 'English → Indonesian' : 'Indonesian → English';
   const selectionLabel = vocabDeckMode === 'lesson'
     ? `${lessonIds.length} selected topic${lessonIds.length === 1 ? '' : 's'}`
     : `${cards.length} selected focus word${cards.length === 1 ? '' : 's'}`;
@@ -284,7 +291,7 @@ function renderProgress() {
 function buildProficiencyBar(cards, state, direction) {
   const bands = proficiencyBands(cards, state, direction);
   const total = cards.length;
-  const directionLabel = direction === 'e2i' ? 'Production' : 'Recognition';
+  const directionLabel = typeof direction === 'function' ? 'Mixed' : direction === 'e2i' ? 'Production' : 'Recognition';
   const wrap = node('section', 'proficiency-card');
   const heading = node('div', 'proficiency-heading');
   add(heading,
@@ -504,10 +511,13 @@ const poolVocab = () => vocabDeckMode === 'lesson'
   ? filterVocabSection(itemsForMode(UNITS, lessonIds, 'vocabulary'), vocabSection)
   : resolveCustomVocabulary(UNITS, vocabDeckMode);
 function startVocabDeck(replace = false) {
+  // Keep the chosen direction stable through flips, retries, and Undo.
+  for (const card of poolVocab()) directionForCard(card.id);
+  localStorage.setItem(RANDOM_DIRECTIONS_KEY, JSON.stringify(randomDirections));
   if (retention) {
-    const result = retentionDeck(poolVocab(), progress, retentionState, retentionScope(), spaced, currentVocabDirection(), { replace });
+    const result = retentionDeck(poolVocab(), progress, retentionState, retentionScope(), spaced, deckDirection(), { replace });
     retentionState = result.state; deck = result.deck; saveRetention();
-  } else deck = createDeck(poolVocab(), progress, spaced, Date.now(), shuffle, Math.random, currentVocabDirection());
+  } else deck = createDeck(poolVocab(), progress, spaced, Date.now(), shuffle, Math.random, deckDirection());
   reviewHistory = [];
   revealed = false;
 }
@@ -595,6 +605,7 @@ function renderCardStats(item) {
 }
 
 function flipCard() {
+  const reverse = currentVocabDirection() === 'e2i';
   const card = document.querySelector('.flashcard');
   if (!card) return;
   revealed = !revealed;
@@ -614,6 +625,7 @@ function renderVocab() {
   if (!deck || retention && retentionState.day !== retentionDayKey()) startVocabDeck();
   // Let the review panel show this live batch without simulating SRS moves.
   panel.dataset.retentionActiveIds = JSON.stringify(retention ? deck.active : null);
+  panel.dataset.vocabDirection = currentVocabDirection();
   const headLabel = vocabDeckMode === 'active' ? 'VOCABULARY · STRUGGLING WORDS' : vocabDeckMode === 'completed' ? 'VOCABULARY · COMPLETED FOCUS' : 'VOCABULARY · FLIP CARDS';
   head(retention ? 'VOCABULARY · RETENTION · 20 CARDS' : headLabel, `${deck.completed} of ${deck.total} completed`);
   if (retention && !deck.active.length) {
@@ -640,6 +652,7 @@ function renderVocab() {
   }
   const item = items.find(card => card.id === deck.active[0]);
   if (!item) { startVocabDeck(); render(); return; }
+  const reverse = currentVocabDirection() === 'e2i';
   panel.append(node('p', 'card-instruction', 'Tap to flip · Space or Enter · Rate from either side'));
   const card = button('', `flashcard${revealed ? ' flipped' : ''}`, flipCard);
   card.setAttribute('aria-label', `${revealed ? 'Hide' : 'Show'} ${reverse ? 'Indonesian' : 'English'} for ${reverse ? item.meaning : item.form}`);
@@ -740,9 +753,9 @@ function render() {
   newBatchButton.hidden = !retention;
   toolbar.hidden = mode !== 'vocabulary';
   directionButton.hidden = mode !== 'vocabulary';
-  directionButton.setAttribute('aria-pressed', String(reverse));
-  directionButton.textContent = reverse ? 'English → Indonesian' : 'Indonesian → English';
-  directionButton.title = reverse ? 'Production practice: recall the Indonesian form' : 'Recognition practice: recall the English meaning';
+  directionButton.removeAttribute('aria-pressed');
+  directionButton.textContent = directionMode === 'random' ? 'Random' : directionMode === 'e2i' ? 'English → Indonesian' : 'Indonesian → English';
+  directionButton.title = 'Tap to cycle: Indonesian → English, English → Indonesian, Random.';
   morphDirectionButton.hidden = mode !== 'morphology';
   morphDirectionButton.setAttribute('aria-pressed', String(morphReverse));
   morphDirectionButton.textContent = morphReverse ? 'Mode: Select a form' : 'Mode: Explain affixes';
@@ -835,8 +848,9 @@ setInterval(() => {
 }, 15000);
 spacedButton.addEventListener('click', () => { spaced = !spaced; spacedButton.setAttribute('aria-pressed', String(spaced)); spacedButton.textContent = `Spaced review: ${spaced ? 'On' : 'Off'}`; startVocabDeck(); render(); });
 directionButton.addEventListener('click', () => {
-  reverse = !reverse;
-  localStorage.setItem(VOCAB_DIRECTION_KEY, reverse ? 'e2i' : 'i2e');
+  directionMode = nextDirectionMode(directionMode);
+  if (directionMode === 'random' && !retention) randomDirections = {};
+  localStorage.setItem(VOCAB_DIRECTION_KEY, directionMode);
   startVocabDeck();
   renderProgress();
   render();

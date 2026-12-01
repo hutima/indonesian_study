@@ -206,7 +206,7 @@ function normalizeItemStore(input) {
   return store;
 }
 export function getVocabProgressEntry(state, id, direction = 'i2e') {
-  const dir = vocabDirection(direction);
+  const dir = vocabDirection(typeof direction === 'function' ? direction(id) : direction);
   const directional = state?.vocabDirections?.[dir]?.[id];
   if (directional) return directional;
   // Progress created before directional tracking was introduced is treated as

@@ -44,7 +44,7 @@ export function retentionDeck(cards, progress, saved, key, spaced, direction = '
     const previous = new Set(session?.ids || []);
     const cleared = session?.cleared || [];
     const done = new Set(cleared);
-    const eligible = cards.filter(card => !state.passedAt[JSON.stringify([direction, card.id])]);
+    const eligible = cards.filter(card => !state.passedAt[JSON.stringify([typeof direction === 'function' ? direction(card.id) : direction, card.id])]);
     const pool = [...new Set(eligible.map(card => card.id))];
     const ids = [];
     const size = Math.min(20, pool.length);
@@ -66,8 +66,8 @@ export function reviewRetention(progress, saved, key, action, spaced, now = Date
   const session = state.sessions[key];
   if (!session?.pending.length) return { state, progress, deck: session ? asDeck(session) : null };
   const id = session.pending.shift();
-  const nextProgress = action === 'next' ? progress : recordVocabReview(progress, id, action, spaced, now, direction);
-  if (action === 'know') { session.cleared = [...new Set([...session.cleared, id])]; state.passedAt[JSON.stringify([direction, id])] = now; }
+  const nextProgress = action === 'next' ? progress : recordVocabReview(progress, id, action, spaced, now, typeof direction === 'function' ? direction(id) : direction);
+  if (action === 'know') { session.cleared = [...new Set([...session.cleared, id])]; state.passedAt[JSON.stringify([typeof direction === 'function' ? direction(id) : direction, id])] = now; }
   else session.pending.push(id);
   return { state, progress: nextProgress, deck: asDeck(session) };
 }
