@@ -4,7 +4,7 @@ import { loadProgress, saveProgress, dueVocab, getCardStats } from './progress.j
 import { dueBuckets } from './vocab-charts.js';
 import { SELECTION_KEY, normalizeLessonIds, itemsForMode } from './lesson-selection.js';
 import { VOCAB_SECTIONS, filterVocabSection } from './vocab-sections.js';
-import { resolveCustomVocabulary } from './content/vocab/custom-focus.js';
+import { resolveCustomVocabulary, focusLimitEnabled } from './content/vocab/custom-focus.js';
 import { msFromDays, daysFromMs } from './js/domain/srs/scheduler.js';
 import { advanceVocabScheduling, returnVocabToDue, sortReviewCards, createReviewSession, advanceReviewSession } from './vocab-review-state.js';
 
@@ -33,7 +33,7 @@ function currentCards() {
   const deckMode = ['lesson', 'active', 'completed'].includes(localStorage.getItem(VOCAB_DECK_KEY))
     ? localStorage.getItem(VOCAB_DECK_KEY)
     : 'lesson';
-  if (deckMode !== 'lesson') return { cards: reviewCards(resolveCustomVocabulary(UNITS, deckMode), currentDirection()), deckMode };
+  if (deckMode !== 'lesson') return { cards: reviewCards(resolveCustomVocabulary(UNITS, deckMode, { limit: focusLimitEnabled(localStorage) }), currentDirection()), deckMode };
   const section = VOCAB_SECTIONS.some(([key]) => key === localStorage.getItem(VOCAB_SECTION_KEY))
     ? localStorage.getItem(VOCAB_SECTION_KEY)
     : 'all';
@@ -305,7 +305,7 @@ if (typeof document !== 'undefined' && typeof localStorage !== 'undefined') {
   }, true);
 
   document.addEventListener('click', event => {
-    if (event.target.closest('#study-panel, .tabs, #direction-toggle, #spaced-toggle, #retention-toggle, #new-retention-batch, #shuffle-button, #open-lessons, #done-lessons, #lesson-dialog')) scheduleRender();
+    if (event.target.closest('#study-panel, .tabs, #direction-toggle, #focus-limit-toggle, #spaced-toggle, #retention-toggle, #new-retention-batch, #shuffle-button, #open-lessons, #done-lessons, #lesson-dialog')) scheduleRender();
   });
   document.addEventListener('change', event => {
     if (event.target.matches('#vocab-deck, #vocab-section, #lesson-vocab-section, #import-file')) {

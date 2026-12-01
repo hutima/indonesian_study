@@ -13,6 +13,29 @@ for the normal lesson/PBWL vocabulary sets.
 - The UI exposes both as Vocabulary decks. Normal lesson vocabulary remains a
   separate deck.
 
+The **Top 100** toggle defaults on for Struggling Words and persists locally.
+It selects up to 100 words before direction expansion: at most 100 Indonesian →
+English and 100 English → Indonesian cards (200 directional cards in Random).
+Turn it off to study the full unresolved bank, including less common words.
+Overflow is not mastered or deleted. Completed and normal lesson decks remain
+independent of this limit. The cards, word list, Progress modal, and bottom
+review panel all use the same selection. Retention sessions are scoped by the
+toggle; their shared five-day pass history and both directional SRS records
+remain intact. The UI preference is local, like deck/direction selection; it is
+not part of the progress-only JSON backup.
+
+Common-use ranking uses a frozen proxy from the first 10,000 rows of
+[Kompas word frequencies](https://github.com/ardwort/freq-dist-id/blob/master/data/kompas.1gram),
+blob `cf42addb772be589b7ad131bacfda555da2abb16`. Lower ranks come first.
+Phrases use their least frequent component, an approximation rather than a
+measured phrase frequency. An absent form receives sentinel 10001, not an exact
+frequency rank. Because this is a news corpus, a curated set of practical
+everyday recall gaps has its priority score capped at 1000 (e.g. lend, wrap, tidy,
+and free time). This is a common-use priority list, not an exact spoken-frequency
+ranking. Ties preserve curated order. Ranks and everyday priorities live in the
+focus module and require deliberate maintenance; there is no live network lookup
+or automatic promotion from review results.
+
 ## Identity and longitudinal statistics
 
 A word must have one study identity across every deck in which it appears.
@@ -110,3 +133,43 @@ completed deck (2 words), preserving their original personal IDs. Earlier focus
 words without evidence supporting retirement stay active. No SRS migration is
 needed. Service-worker cache version 27 makes the content update discoverable
 by installed copies.
+
+## December 1, 2026 review
+
+Reviewed the learner-provided December 1 progress export and assessed everyday,
+voice, and news work through December 1. Rotated five words out and added 51,
+bringing the full unresolved bank from 69 to **115 words**. The default Top 100
+view contains 100 words per direction; the remaining 15 are available with
+Top 100 off, on their unchanged IDs.
+
+| Rotated word | Evidence and destination |
+| --- | --- |
+| ongkos | Seven correct recognition reviews, no hard/uncertain reviews, one correct reverse review; unchanged personal definition moves to Completed. |
+| bahan | Seven correct recognition reviews, no hard/uncertain reviews, one correct reverse review; unchanged personal definition moves to Completed. |
+| hampir | Six correct recognition reviews, no hard/uncertain reviews, one correct reverse review; unchanged personal definition moves to Completed. |
+| jadwal | Seven correct recognition reviews, no hard/uncertain reviews, one correct reverse review; remains in its normal lesson on `id-t01-v11`. |
+| pengeluaran | Seven correct recognition reviews, no hard/uncertain reviews, one correct reverse review; remains in its normal lesson on `id-t05-v28`. |
+
+This is a requested maintenance rotation, not a claim of mastery in both
+directions or an automatic retirement rule. Completed now contains five
+personal-only words. Words with recent misses in either direction remain
+active, including memutuskan, mengubah, tadinya, agar, and walaupun. Recent
+lesson gaps also keep longgar, ternyata, sempat, and the newly improving
+cari tahu and menyiapkan in focus.
+
+The additions target lending versus borrowing, wrapping, returning versus
+turning over, receiving versus sending, knocking, measuring versus arranging,
+tidying, helping, before versus not yet, availability, gifts, checking,
+replacement, reasonable prices, organizers, detours, library applications and
+renewals, majority quantities, obtaining funding/approval, meeting requirements,
+providing loans, deaths versus infections, public trust, outbreak control,
+warnings, forecasts, recommendations, unlimited travel, eligibility, billion
+versus million, and initial capital. Additional high-utility terms include
+members, submitting requests, usage,
+needs, according to, required, evidence, registration, loans, security, driver
+licenses, validity, borrowing, notifications, and fulfilling requirements.
+Each new definition records the assessed lesson date and a useful contextual
+example or contrast. Existing canonical
+lesson identities are reused; no progress migration is needed. No private
+progress export is included in the repository. Service-worker cache version 37
+makes the content update discoverable by installed copies.

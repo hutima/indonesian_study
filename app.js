@@ -10,7 +10,7 @@ import { SELECTION_KEY, normalizeLessonIds, selectedUnits, itemsForMode, nextLes
 import { VOCAB_SECTIONS, filterVocabSection, vocabSectionCounts, topicVocabularyPreview } from './vocab-sections.js';
 import { orderMorphology } from './morphology-order.js';
 import { selectMorphologyFamilies, familyQuestions } from './content/morphology-families.js';
-import { resolveCustomVocabulary, customVocabularyCounts } from './content/vocab/custom-focus.js';
+import { resolveCustomVocabulary, customVocabularyCounts, FOCUS_LIMIT_KEY, focusLimitEnabled } from './content/vocab/custom-focus.js';
 
 const panel = document.querySelector('#study-panel');
 const deckActions = document.querySelector('#deck-actions');
@@ -32,6 +32,10 @@ const vocabSectionSelect = document.querySelector('#vocab-section');
 const lessonVocabSectionSelect = document.querySelector('#lesson-vocab-section');
 const vocabDeckSelect = document.querySelector('#vocab-deck');
 const vocabDeckWrap = document.querySelector('#vocab-deck-wrap');
+const focusLimitWrap = document.querySelector('#focus-limit-wrap');
+const focusLimitButton = document.querySelector('#focus-limit-toggle');
+const focusLimitSummary = document.querySelector('#focus-limit-summary');
+let focusLimited = focusLimitEnabled(localStorage);
 const progressDialog = document.querySelector('#progress-dialog');
 const openProgress = document.querySelector('#open-progress');
 const progressHero = document.querySelector('#progress-hero');
@@ -76,7 +80,7 @@ try { retentionState = normalizeRetention(JSON.parse(localStorage.getItem(RETENT
 catch { retentionState = normalizeRetention(null); }
 const retentionButton = document.querySelector('#retention-toggle');
 const newBatchButton = document.querySelector('#new-retention-batch');
-const retentionScope = () => JSON.stringify([vocabDeckMode, [...lessonIds].sort(), vocabSection, directionMode === 'random' ? 'random-both-v2' : directionMode, spaced]);
+const retentionScope = () => JSON.stringify([vocabDeckMode, [...lessonIds].sort(), vocabSection, directionMode === 'random' ? 'random-both-v2' : directionMode, spaced, ...(vocabDeckMode === 'active' ? [focusLimited ? 'top100' : 'all-focus'] : [])]);
 function saveRetention() { localStorage.setItem(RETENTION_KEY, JSON.stringify(retentionState)); }
 function pickRetentionBatch() { startVocabDeck(true); render(); }
 let deck;
@@ -420,7 +424,7 @@ function renderVocabSectionSelector() {
   }
 }
 function renderVocabDeckSelector() {
-  const counts = customVocabularyCounts(UNITS);
+  const counts = customVocabularyCounts(UNITS, { limit: focusLimited });
   const options = [
     ['lesson', 'Lesson vocabulary'],
     ['active', `Struggling words · ${counts.active}`],
@@ -433,6 +437,14 @@ function renderVocabDeckSelector() {
   }));
   vocabDeckSelect.value = vocabDeckMode;
   vocabDeckWrap.hidden = mode !== 'vocabulary';
+}
+
+function renderFocusLimit() {
+  focusLimitWrap.hidden = mode !== 'vocabulary' || vocabDeckMode !== 'active';
+  focusLimitButton.setAttribute('aria-pressed', String(focusLimited));
+  focusLimitButton.textContent = `Top 100: ${focusLimited ? 'On' : 'Off'}`;
+  const counts = customVocabularyCounts(UNITS, { limit: focusLimited });
+  focusLimitSummary.textContent = `${counts.active} of ${counts.allActive} words · common-use priority${directionMode === 'random' ? ' · both directions' : ' · per direction'}`;
 }
 
 function describeSelection() {
@@ -508,7 +520,7 @@ function nextLabel(items) {
 
 const poolVocab = () => vocabDeckMode === 'lesson'
   ? filterVocabSection(itemsForMode(UNITS, lessonIds, 'vocabulary'), vocabSection)
-  : resolveCustomVocabulary(UNITS, vocabDeckMode);
+  : resolveCustomVocabulary(UNITS, vocabDeckMode, { limit: focusLimited });
 const studyVocab = () => reviewCards(poolVocab(), directionMode);
 function startVocabDeck(replace = false) {
   if (retention) {
@@ -761,6 +773,7 @@ function render() {
   shuffleButton.hidden = mode !== 'vocabulary' && mode !== 'morphology';
   vocabDeckWrap.hidden = mode !== 'vocabulary';
   vocabSectionWrap.hidden = mode !== 'vocabulary' || vocabDeckMode !== 'lesson';
+  renderFocusLimit();
   wordList.hidden = mode === 'vocabulary' && vocabDeckMode !== 'lesson' ? false : !lessonIds.length;
   if (mode === 'vocabulary') { renderVocab(); return; }
   const items = pool();
@@ -798,6 +811,13 @@ function chooseVocabSection(value) {
   startVocabDeck(); renderProgress(); render();
 }
 vocabSectionSelect.addEventListener('change', () => chooseVocabSection(vocabSectionSelect.value));
+focusLimitButton.addEventListener('click', () => {
+  focusLimited = !focusLimited;
+  localStorage.setItem(FOCUS_LIMIT_KEY, String(focusLimited));
+  itemIndex = 0; revealed = false;
+  renderVocabDeckSelector(); renderWordList();
+  startVocabDeck(); renderProgress(); render();
+});
 vocabDeckSelect.addEventListener('change', () => {
   vocabDeckMode = vocabDeckSelect.value;
   localStorage.setItem(VOCAB_DECK_KEY, vocabDeckMode);
