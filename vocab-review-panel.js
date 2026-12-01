@@ -10,8 +10,9 @@ import { advanceVocabScheduling, returnVocabToDue, sortReviewCards, createReview
 const VOCAB_DIRECTION_KEY = 'indonesian-study-vocab-direction-v1';
 const VOCAB_SECTION_KEY = 'indonesian-study-vocab-section-v1';
 const VOCAB_DECK_KEY = 'indonesian-study-vocab-deck-v1';
-const REVIEW_SORT_KEY = 'indonesian-study-review-sort-v1';
-const SORT_MODES = new Set(['lastSeen', 'alphabetical', 'confidence']);
+// Match Duff: start each visit with the word just reviewed at the top.
+// Other sort choices apply only for the current visit.
+let reviewSortMode = 'lastSeen';
 let liveSession = null;
 let liveSessionHistory = [];
 let liveSessionKey = '';
@@ -183,7 +184,7 @@ function renderReviewPanel() {
   const high = stats.filter(stat => stat.confidencePct != null && stat.confidencePct >= 80).length;
   const low = Math.max(cards.length - high, 0);
   const deckLabel = deckMode === 'active' ? 'Struggling words' : deckMode === 'completed' ? 'Completed focus' : 'Full deck';
-  const sortMode = SORT_MODES.has(localStorage.getItem(REVIEW_SORT_KEY)) ? localStorage.getItem(REVIEW_SORT_KEY) : 'lastSeen';
+  const sortMode = reviewSortMode;
 
   shell.replaceChildren();
   const ff = make('div', 'duff-ff-row');
@@ -223,7 +224,7 @@ function renderReviewPanel() {
     control.type = 'button';
     control.setAttribute('aria-pressed', String(sortMode === mode));
     control.addEventListener('click', () => {
-      localStorage.setItem(REVIEW_SORT_KEY, mode);
+      reviewSortMode = mode;
       renderReviewPanel();
     });
     group.append(control);
