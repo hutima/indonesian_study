@@ -1,3 +1,4 @@
+import { createProgressBackup, readProgressBackup } from './progress-backup.js';
 import { normalizeDirectionMode, nextDirectionMode } from './vocab-direction.js';
 import { reviewIdentity, reviewCards } from './vocab-review-identity.js';
 import { retentionDayKey, normalizeRetention, retentionDeck, reviewRetention } from './retention-deck.js';
@@ -811,17 +812,15 @@ document.querySelectorAll('[data-mode]').forEach(tab => tab.addEventListener('cl
   renderGuide(); renderWordList(); render();
 }));
 document.querySelector('#export-button').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(createProgressBackup(progress, retentionState))], { type: 'application/json' }));
   const link = document.createElement('a'); link.href = url; link.download = 'indonesian-study-progress.json'; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 document.querySelector('#import-file').addEventListener('change', async event => {
   const file = event.target.files?.[0]; if (!file) return;
   try {
-    const imported = JSON.parse(await file.text());
-    if (imported?.version !== 1 || !imported.items || typeof imported.items !== 'object' || Array.isArray(imported.items)) throw new Error('Invalid progress file');
-    retentionState = normalizeRetention(null); saveRetention();
-    progress = normalizeProgress(imported); saveProgress(localStorage, progress); syncCelebrations(false); startVocabDeck(); renderProgress(); render();
+    const imported = readProgressBackup(JSON.parse(await file.text()));
+    progress = imported.progress; retentionState = imported.retention; saveRetention(); saveProgress(localStorage, progress); syncCelebrations(false); startVocabDeck(); renderProgress(); render();
     alert('Progress imported.');
   } catch { alert('Could not read this progress file.'); }
   event.target.value = '';
