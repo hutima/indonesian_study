@@ -399,11 +399,11 @@ function renderVocabSectionSelector() {
   }
 }
 function renderFocusLimit() {
-  focusLimitWrap.hidden = mode !== 'vocabulary' || !lessonIds.includes(FOCUS_TOPIC_IDS.active);
+  focusLimitWrap.hidden = mode !== 'vocabulary';
   focusLimitButton.setAttribute('aria-pressed', String(focusLimited));
-  focusLimitButton.textContent = `Top 100: ${focusLimited ? 'On' : 'Off'}`;
+  focusLimitButton.setAttribute('aria-checked', String(focusLimited));
   const counts = customVocabularyCounts(UNITS, { limit: focusLimited });
-  focusLimitSummary.textContent = `${counts.active} of ${counts.allActive} words · common-use priority${directionMode === 'random' ? ' · both directions' : ' · per direction'}`;
+  focusLimitSummary.textContent = `${counts.active} of ${counts.allActive} struggling words enabled per direction. Turn off to include every struggling word. This limit does not affect other topics.`;
 }
 
 function describeSelection() {
@@ -424,7 +424,7 @@ function renderLessonSelector() {
     for (const unit of units) {
       const selected = lessonIds.includes(unit.id);
       const name = topicLabel(unit);
-      const { focused, addedCount, sample } = topicVocabularyPreview(unit, unit.focusDeck ? 'all' : vocabSection);
+      const { focused, addedCount } = topicVocabularyPreview(unit, unit.focusDeck ? 'all' : vocabSection);
       const wrapper = node('div', 'lesson-option');
       const tile = button('', 'lesson-tile' + (selected ? ' selected' : ''), () => {
         lessonIds = selected ? lessonIds.filter(id => id !== unit.id) : normalizeLessonIds([...lessonIds, unit.id], selectableUnits());
@@ -436,7 +436,6 @@ function renderLessonSelector() {
       tile.setAttribute('aria-pressed', String(selected));
       const familyCount = selectMorphologyFamilies([unit.id]).length;
       add(tile, node('strong', '', name), node('span', 'lesson-title', unit.title), node('small', '', unit.focusDeck || unit.supplemental ? `${unit.vocabulary.length} words · vocabulary only` : vocabSection === 'all' ? `${unit.vocabulary.length} words · ${addedCount} new PBWL · ${familyCount} root ${familyCount === 1 ? 'family' : 'families'}` : `${focused.length} in this focus · ${unit.vocabulary.length} total words`));
-      if (sample.length) tile.append(node('span', 'lesson-word-preview', sample.map(card => card.form).join(' · ')));
       wrapper.append(tile);
       const details = node('details', 'lesson-words');
       details.append(node('summary', '', `See ${focused.length} words`));

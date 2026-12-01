@@ -20,7 +20,6 @@ actually exists here.
       .study-controls
       #settings-panel (in-flow Advanced review settings)
       nav.tabs
-      #focus-limit-wrap (Top 100 toggle for Struggling words)
       #vocab-section-wrap
       #deck-actions (Shuffle and vocabulary-only Pick new 20)
       #study-panel
@@ -88,11 +87,12 @@ Four study modes, selected with buttons carrying `data-mode`:
 Personal focus deck data lives in `content/vocab/custom-focus.js`; maintenance
 rules are in `docs/curriculum/custom-vocabulary.md`.
 
-`#focus-limit-wrap` contains `#focus-limit-toggle` and `#focus-limit-summary`.
-It appears whenever Struggling words is among the selected topics. Top 100
-defaults on and persists locally;
-turning it off reveals the full unresolved bank. The same selection feeds the
-cards, word list, Progress modal, and review panel. Retention sessions use
+`#focus-limit-wrap` is a Review options row inside `#settings-panel`. It
+contains the `#focus-limit-toggle` switch and `#focus-limit-summary` help text.
+It is available in vocabulary mode even before selecting Struggling words.
+Top 100 defaults on and persists locally; turning it off reveals the full
+unresolved bank. There is no hard cap when the switch is off. The same
+selection feeds the cards, word list, Progress modal, and review panel. Retention sessions use
 separate scope keys for Top 100 and the full bank while sharing review history.
 
 ### `#study-panel`
@@ -175,9 +175,10 @@ and the shared retention pass history keep their existing card identities;
 retention batches resume independently per topic combination. Personal topics
 provide vocabulary only and add no morphology, quiz, or reading exercises.
 
-All selector groups share the same responsive grid and 160px tile height. Titles
-are limited to two visible lines and sample words to one, with full titles and
-expandable word lists available. Opening a word list does not resize the tile.
+All selector groups share the same responsive grid and compact 112px tile
+height. Tiles show the topic label, title, and counts, without example words.
+Titles are limited to two visible lines; full titles and expandable word lists
+remain available. Opening a word list does not resize the tile.
 
 ## Progress dialog
 
@@ -305,3 +306,11 @@ stays at 11px. `#retention-toggle` and `#spaced-toggle` preserve their IDs and
 Progress export/import remains visible within Settings, and reset remains
 separately disclosed with its existing confirmation. No review grading or
 backup schema changes are required.
+
+## Compact topic tiles and optional word limit (v39)
+
+Example words are removed from topic tiles so all groups can use shorter,
+uniform boxes. Top 100 moves from above the study card into Advanced review
+settings → Review options as a standard switch. Turning it off includes all
+115 struggling words (120 when combined with Completed); Random includes both
+independent directions. The saved preference and canonical IDs are unchanged.
