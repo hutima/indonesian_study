@@ -1,4 +1,4 @@
-import { normalizeAssignments, cardDirection } from './vocab-direction.js';
+import { reviewIdentity, reviewCards } from './vocab-review-identity.js';
 import { UNITS, TEXTBOOK_UNITS } from './content/manifest.js';
 import { loadProgress, saveProgress, dueVocab, getCardStats } from './progress.js';
 import { dueBuckets } from './vocab-charts.js';
@@ -20,11 +20,7 @@ let liveSessionKey = '';
 
 function currentDirection() {
   const mode = localStorage.getItem(VOCAB_DIRECTION_KEY);
-  if (mode !== 'random') return mode === 'e2i' ? 'e2i' : 'i2e';
-  let assignments;
-  try { assignments = normalizeAssignments(JSON.parse(localStorage.getItem('indonesian-study-random-directions-v1'))); }
-  catch { assignments = {}; }
-  return id => cardDirection('random', id, assignments);
+  return mode === 'random' ? 'random' : mode === 'e2i' ? 'e2i' : 'i2e';
 }
 
 function currentCards() {
@@ -37,11 +33,11 @@ function currentCards() {
   const deckMode = ['lesson', 'active', 'completed'].includes(localStorage.getItem(VOCAB_DECK_KEY))
     ? localStorage.getItem(VOCAB_DECK_KEY)
     : 'lesson';
-  if (deckMode !== 'lesson') return { cards: resolveCustomVocabulary(UNITS, deckMode), deckMode };
+  if (deckMode !== 'lesson') return { cards: reviewCards(resolveCustomVocabulary(UNITS, deckMode), currentDirection()), deckMode };
   const section = VOCAB_SECTIONS.some(([key]) => key === localStorage.getItem(VOCAB_SECTION_KEY))
     ? localStorage.getItem(VOCAB_SECTION_KEY)
     : 'all';
-  return { cards: filterVocabSection(itemsForMode(UNITS, lessonIds, 'vocabulary'), section), deckMode };
+  return { cards: reviewCards(filterVocabSection(itemsForMode(UNITS, lessonIds, 'vocabulary'), section), currentDirection()), deckMode };
 }
 
 function spacedReviewOn() {
@@ -76,10 +72,11 @@ function ensureLiveSession(cards, state, now, direction, spaced) {
 function currentStudyCardId(cards, direction) {
   const flashcard = document.querySelector('#study-panel .flashcard');
   if (!flashcard) return null;
+  if (flashcard.dataset.reviewId && cards.some(card => card.id === flashcard.dataset.reviewId)) return flashcard.dataset.reviewId;
   const front = flashcard.querySelector('.face-front .card-word')?.textContent?.trim() || '';
   const back = flashcard.querySelector('.face-back .card-word')?.textContent?.trim() || '';
   if (!front && !back) return null;
-  const card = cards.find(candidate => (typeof direction === 'function' ? direction(candidate.id) : direction) === 'e2i'
+  const card = cards.find(candidate => reviewIdentity(candidate.id, direction).direction === 'e2i'
     ? String(candidate.meaning || '').trim() === front && String(candidate.form || '').trim() === back
     : String(candidate.form || '').trim() === front && String(candidate.meaning || '').trim() === back);
   return card?.id || null;
@@ -255,12 +252,12 @@ function renderReviewPanel() {
     const row = make('div', 'duff-review-item');
     const left = make('span', 'duff-review-left');
     const right = make('span', 'duff-review-right');
-    const reversed = (typeof direction === 'function' ? direction(card.id) : direction) === 'e2i';
+    const reversed = reviewIdentity(card.id, direction).direction === 'e2i';
     const prompt = reversed ? card.meaning : card.form;
     const answer = reversed ? card.form : card.meaning;
     const dueText = sessionIds?.has(card.id) ? 'due now' : formatDue(cardStats.dueAt, now);
     left.append(make('span', 'duff-review-primary', prompt));
-    left.append(make('span', 'duff-review-meta', `${spaced ? dueText + ' · ' : ''}seen ×${cardStats.seen} · ${confidence}`));
+    left.append(make('span', 'duff-review-meta', `${direction === 'random' ? (reversed ? 'English → Indonesian' : 'Indonesian → English') + ' · ' : ''}${spaced ? dueText + ' · ' : ''}seen ×${cardStats.seen} · ${confidence}`));
     right.append(make('span', 'duff-review-primary', answer));
     right.append(make('span', 'duff-review-meta', [card.pos, card.register].filter(Boolean).join(' · ')));
     const known = cardStats.confidencePct != null && cardStats.confidencePct >= 80;
@@ -268,7 +265,7 @@ function renderReviewPanel() {
     const returnButton = make('button', 'duff-return-btn', '×');
     returnButton.type = 'button';
     returnButton.title = 'Return this card to circulation now';
-    returnButton.setAttribute('aria-label', `Return ${card.form} to circulation now`);
+    returnButton.setAttribute('aria-label', `Return ${card.form}${direction === 'random' ? reversed ? ' English to Indonesian' : ' Indonesian to English' : ''} to circulation now`);
     returnButton.addEventListener('click', () => reloadWithState(returnVocabToDue(state, card.id, now, direction)));
     row.append(left, right, badge, returnButton);
     list.append(row);

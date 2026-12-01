@@ -1,3 +1,4 @@
+import { reviewIdentity } from './vocab-review-identity.js';
 import { getCadencePreset, SRS_AGAIN_MS, SRS_UNCERTAIN_MIN_MS, SRS_HARD_RELEARN_STEPS, SRS_RELEARN_STEP_DAYS, LEECH_LAPSE_THRESHOLD, LEECH_UNPIN_STREAK, LEECH_DRILL_DAYS } from './js/domain/srs/constants.js';
 import { getNextEasyIntervalDays, msFromDays, getSrsEase, getSrsStage } from './js/domain/srs/scheduler.js';
 
@@ -206,7 +207,9 @@ function normalizeItemStore(input) {
   return store;
 }
 export function getVocabProgressEntry(state, id, direction = 'i2e') {
-  const dir = vocabDirection(typeof direction === 'function' ? direction(id) : direction);
+  const identity = reviewIdentity(id, direction);
+  id = identity.id;
+  const dir = vocabDirection(identity.direction);
   const directional = state?.vocabDirections?.[dir]?.[id];
   if (directional) return directional;
   // Progress created before directional tracking was introduced is treated as
@@ -296,6 +299,9 @@ function grow(item, now) {
   schedule(item, interval, now);
 }
 export function recordVocabReview(state, id, rating, spaced = true, now = Date.now(), direction = 'i2e') {
+  const identity = reviewIdentity(id, direction);
+  id = identity.id;
+  direction = identity.direction;
   if (!['again', 'unsure', 'know'].includes(rating)) return normalizeProgress(state);
   const next = normalizeProgress(state);
   if (!safeId(id)) return next;
